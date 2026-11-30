@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "decks": [
+    {
+      "id": "harry-potter-wymowa",
+      "title": "Harry Potter — wymowa nazw",
+      "subtitle": "78 nazw (tomy 1–7, bez zaklęć)",
+      "emoji": "⚡",
+      "lang": "pl-PL",
+      "file": "./decks/harry-potter-wymowa.json"
+    }
+  ]
+}

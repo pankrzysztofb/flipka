@@ -1,0 +1,42 @@
+{
+  "name": "Flipka — proste fiszki z głosem",
+  "short_name": "Flipka",
+  "description": "Proste, lekkie fiszki PWA z syntezatorem mowy i wieloma taliami (działa offline).",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "pl",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Szybka powtórka",
+      "short_name": "Powtórka",
+      "description": "Pokaż tylko fiszki do powtórki",
+      "url": "./?mode=review",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Losowa kolejność",
+      "short_name": "Losowe",
+      "description": "Przetasuj fiszki w bieżącej talii",
+      "url": "./?mode=random",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
