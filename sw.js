@@ -1,4 +1,4 @@
-const APP_CACHE = 'flipka-shell-v1';
+const APP_CACHE = 'flipka-shell-v2';
 const DATA_CACHE = 'flipka-decks-v1';
 
 const SHELL_ASSETS = [
