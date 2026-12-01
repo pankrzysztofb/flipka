@@ -1,22 +1,29 @@
 # Flipka — proste fiszki PWA z głosem
 
-Lekka aplikacja do nauki z fiszek (prostsza alternatywa dla Anki), działająca 100% offline na telefonie jako PWA i zasilana plikami JSON w folderze `decks/`.
+Uniwersalna, lekka aplikacja do nauki z fiszek (prostsza alternatywa dla Anki) działająca na telefonie jako PWA. Pierwszy ekran pokazuje listę zainstalowanych na urządzeniu talii (działających w 100% offline), a przycisk **`+`** otwiera katalog online z taliami dostępnymi do pobrania.
+
+## Jak to działa
+1. **Lista talii (ekran główny)** — wyświetla zainstalowane lokalnie talie wraz z licznikiem **„Do powtórki dziś”** i paskiem utrwalonych fiszek. Działa w pełni offline (dane talii zapisywane są w `IndexedDB`, a harmonogram powtórek w `localStorage`).
+2. **Katalog talii (`+`)** — pobiera listę dostępnych talii z `decks/index.json` (wymaga internetu) i pozwala zainstalować, zaktualizować lub usunąć wybrane talie.
+3. **Ekran nauki z prostym SRS** — 3 oceny (**Powtórz** / **Trudne** / **Znam**) z automatycznymi odstępami (**dziś → 1 dzień → 3 dni → 7 dni → 14 dni → 30 dni**), ponownym pojawianiem się trudnych kart w bieżącej sesji, syntezatorem mowy oraz zwijanymi filtrami dopasowującymi się do danej talii.
 
 ## Publikacja na GitHub Pages
-1. Wrzuć zawartość tego folderu do nowego repozytorium na GitHubie (np. `flipka`).
+1. Wrzuć zawartość tego folderu do repozytorium na GitHubie (np. `flipka`).
 2. Wejdź w **Settings → Pages → Build and deployment → Source: Deploy from a branch (`main` / `/root`)**.
-3. Po ~1 minucie otwórz link `https://<twój-nick>.github.io/flipka/` na telefonie i zainstaluj aplikację.
+3. Otwórz link `https://<twój-nick>.github.io/flipka/` na telefonie i zainstaluj aplikację.
 
-## Dodawanie nowej talii (np. w Antigravity)
-1. Utwórz nowy plik w `decks/<nazwa-talii>.json` według schematu z `decks/harry-potter-wymowa.json`.
-2. Dopisz wpis o nowej talii w `decks/index.json`.
-3. Zrób `git push` — po publikacji na GitHub Pages kliknij **„↻ Odśwież talie”** w aplikacji na telefonie.
+## Dodawanie nowej talii
+1. Utwórz nowy plik w `decks/<nazwa-talii>.json`.
+2. Dopisz wpis o nowej talii w `decks/index.json` (`id`, `title`, `subtitle`, `emoji`, `lang`, opcjonalnie `cardCount`, `file`).
+3. Zrób `git push` — po publikacji na GitHub Pages otwórz przycisk **`+`** w aplikacji i zainstaluj nową talię.
 
 ### Schemat pliku talii (`decks/*.json`)
-- `id` (string): unikalny identyfikator (używany do zapisu postępów w `localStorage`)
-- `title`, `subtitle`, `emoji`: nazwa i opis talii
-- `lang` (string): kod języka syntezatora mowy (np. `pl-PL`, `en-US`, `en-GB`)
-- `promptText`, `backLabel`, `backHint`, `tipLabel` (opcjonalne): etykiety na fiszce
-- `groupLabel`, `groupPrefix`, `groupTitles` (opcjonalne): filtr grup/poziomów/tomów
+- `id` (string): unikalny identyfikator talii
+- `title`, `subtitle` (opcjonalne), `emoji` (opcjonalne): nazwa i opis talii
+- `lang` (opcjonalne): kod języka syntezatora mowy (np. `pl-PL`, `en-US`, `en-GB`)
+- `tts` (opcjonalne, domyślnie `true`): ustaw `false`, aby ukryć przyciski głosowe
+- `ttsSide` (opcjonalne): `'front'` (domyślnie) lub `'back'` — strona czytana, gdy karta nie ma pola `tts`
+- `promptText`, `backLabel`, `backHint`, `tipLabel` (opcjonalne): własne etykiety na fiszce
 - `categories` (opcjonalne): słownik kategorii `{ "klucz": "Etykieta" }`
-- `cards` (tablica): obiekty `{ id, freq, front, back, tts, group?, category?, tip? }`
+- `groupLabel`, `groupPrefix`, `groupTitles`, `groupCumulative`, `groupCumulativeLabel`, `groupExactLabel` (opcjonalne): opcjonalne grupowanie kart (np. poziomy, rozdziały, tomy)
+- `cards` (tablica): obiekty `{ id, front, back, freq?, tts?, group?, category?, tip? }`

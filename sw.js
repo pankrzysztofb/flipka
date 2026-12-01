@@ -1,9 +1,10 @@
-const APP_CACHE = 'flipka-shell-v2';
-const DATA_CACHE = 'flipka-decks-v1';
+const APP_CACHE = 'flipka-shell-v3';
 
 const SHELL_ASSETS = [
   './',
   './index.html',
+  './styles.css',
+  './app.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -21,7 +22,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((k) => k !== APP_CACHE && k !== DATA_CACHE)
+          .filter((k) => k !== APP_CACHE)
           .map((k) => caches.delete(k))
       )
     )
@@ -33,39 +34,28 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // Network-first for deck JSON files so "Odśwież talie" always picks up new decks from GitHub Pages
+  // Catalog & deck downloads always go straight to the network (installed decks are stored offline in IndexedDB)
   if (url.pathname.includes('/decks/') && url.pathname.endsWith('.json')) {
+    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+    return;
+  }
+
+  // Network-first with offline cache fallback for app shell so GitHub Pages updates apply promptly
+  if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(event.request, { cache: 'no-store' })
+      fetch(event.request)
         .then((res) => {
-          if (res && res.status === 200) {
+          if (res && res.status === 200 && res.type === 'basic') {
             const copy = res.clone();
             const cleanUrl = url.origin + url.pathname;
-            caches.open(DATA_CACHE).then((cache) => cache.put(cleanUrl, copy));
+            caches.open(APP_CACHE).then((cache) => cache.put(cleanUrl, copy));
           }
           return res;
         })
         .catch(() => {
           const cleanUrl = url.origin + url.pathname;
-          return caches.match(cleanUrl).then((cached) => cached || caches.match(event.request));
+          return caches.match(cleanUrl).then((cached) => cached || caches.match(event.request) || caches.match('./index.html'));
         })
     );
-    return;
   }
-
-  // Cache-first for app shell
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request)
-        .then((res) => {
-          if (res && res.status === 200 && res.type === 'basic') {
-            const copy = res.clone();
-            caches.open(APP_CACHE).then((cache) => cache.put(event.request, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match('./index.html'));
-    })
-  );
 });

@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Flipka — proste fiszki z głosem</title>
-  <meta name="description" content="Proste, lekkie fiszki PWA z syntezatorem mowy i wieloma taliami." />
-  <meta name="theme-color" content="#0f172a" />
+  <title>Flipka — proste fiszki offline</title>
+  <meta name="description" content="Uniwersalne, lekkie fiszki PWA z wieloma taliami i syntezatorem mowy. Instaluj talie i ucz się offline." />
+  <meta name="theme-color" content="#0b1120" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -13,1342 +13,360 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <style>
-    :root {
-      --bg-0: #090d16;
-      --bg-1: #0f172a;
-      --bg-2: #1e293b;
-      --border: rgba(148, 163, 184, 0.22);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --gold: #eab308;
-      --gold-bright: #facc15;
-      --gold-soft: #fef08a;
-      --gold-bg: rgba(234, 179, 8, 0.14);
-      --gold-border: rgba(250, 204, 21, 0.35);
-      --indigo-soft: #c7d2fe;
-      --indigo-bg: rgba(99, 102, 241, 0.18);
-      --indigo-border: rgba(129, 140, 248, 0.35);
-      --emerald-soft: #6ee7b7;
-      --emerald-bg: rgba(16, 185, 129, 0.18);
-      --emerald-border: rgba(52, 211, 153, 0.4);
-      --rose-soft: #fda4af;
-      --rose-bg: rgba(244, 63, 94, 0.15);
-      --rose-border: rgba(251, 113, 133, 0.35);
-    }
-
-    * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top center, #1e293b 0%, #0f172a 58%, #090d16 100%);
-      color: var(--text);
-      min-height: 100vh;
-      -webkit-font-smoothing: antialiased;
-      padding-top: env(safe-area-inset-top);
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-    .container { max-width: 900px; margin: 0 auto; padding: 18px 16px 40px; }
-    .hidden { display: none !important; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-
-    button, select, input { font: inherit; }
-    button { cursor: pointer; border: none; background: none; color: inherit; }
-
-    /* Header */
-    .header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-icon {
-      width: 40px; height: 40px; border-radius: 12px;
-      background: var(--gold-bg); border: 1px solid var(--gold-border);
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 20px; flex-shrink: 0;
-    }
-    .brand-title { margin: 0; font-size: 1.35rem; font-weight: 800; color: #fef3c7; letter-spacing: -0.01em; }
-    .brand-sub { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
-    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-    .sync-btn, .install-btn {
-      padding: 8px 12px; border-radius: 11px; font-size: 0.82rem; font-weight: 600;
-      transition: background 0.15s, transform 0.15s;
-    }
-    .sync-btn {
-      background: rgba(30, 41, 59, 0.9); border: 1px solid var(--border); color: #e2e8f0;
-    }
-    .sync-btn:hover { background: rgba(51, 65, 85, 0.9); }
-    .sync-btn:disabled { opacity: 0.6; cursor: wait; }
-    .install-btn {
-      background: var(--emerald-bg); border: 1px solid var(--emerald-border); color: var(--emerald-soft);
-    }
-    .install-btn:hover { background: rgba(16, 185, 129, 0.28); }
-
-    .tabs {
-      display: inline-flex; background: rgba(30, 41, 59, 0.9);
-      border: 1px solid var(--border); border-radius: 12px; padding: 4px;
-    }
-    .tab-btn {
-      padding: 7px 14px; border-radius: 9px; font-size: 0.85rem; font-weight: 600; color: #cbd5e1;
-      transition: all 0.15s;
-    }
-    .tab-btn.active { background: var(--gold); color: #090d16; }
-
-    /* Panels */
-    .panel {
-      background: rgba(30, 41, 59, 0.58); border: 1px solid var(--border);
-      border-radius: 18px; padding: 14px 16px; margin-bottom: 14px;
-      backdrop-filter: blur(6px);
-    }
-    .deck-bar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .deck-pills { display: flex; flex-wrap: wrap; gap: 7px; flex: 1; }
-    .deck-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 8px 13px; border-radius: 12px; font-size: 0.84rem; font-weight: 600;
-      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.22);
-      color: #cbd5e1; transition: all 0.15s;
-    }
-    .deck-pill:hover { background: rgba(51, 65, 85, 0.8); color: #fff; }
-    .deck-pill.active {
-      background: var(--gold-bg); border-color: var(--gold-border); color: var(--gold-soft);
-    }
-
-    .tts-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-    .tts-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .label-caps { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #fcd34d; }
-    .label-muted { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-
-    .select, .input {
-      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.28);
-      color: var(--text); border-radius: 10px; padding: 7px 10px; font-size: 0.84rem; outline: none;
-    }
-    .select:focus, .input:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.25); }
-    .voice-select { max-width: 240px; }
-    .warning-pill {
-      font-size: 0.76rem; color: var(--rose-soft); background: rgba(136, 19, 55, 0.45);
-      border: 1px solid var(--rose-border); padding: 4px 10px; border-radius: 8px;
-    }
-    .inline-label { display: inline-flex; align-items: center; gap: 7px; font-size: 0.82rem; color: #cbd5e1; user-select: none; }
-    .rate-slider { width: 84px; accent-color: var(--gold); cursor: pointer; }
-
-    /* Filters */
-    .filter-stack { display: flex; flex-direction: column; gap: 12px; }
-    .filter-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-    .chip-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .chip {
-      padding: 6px 11px; border-radius: 9px; font-size: 0.78rem; font-weight: 500;
-      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.22);
-      color: #cbd5e1; transition: all 0.15s;
-    }
-    .chip:hover { background: rgba(51, 65, 85, 0.8); color: #fff; }
-    .chip.active-gold { background: var(--gold); border-color: var(--gold); color: #090d16; font-weight: 700; }
-    .chip.active-indigo { background: var(--indigo-bg); border-color: var(--indigo-border); color: var(--indigo-soft); font-weight: 600; }
-
-    .mode-switch {
-      display: inline-flex; gap: 4px; background: rgba(15, 23, 42, 0.85);
-      border: 1px solid var(--border); border-radius: 9px; padding: 3px;
-    }
-    .mode-btn { padding: 4px 9px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
-    .mode-btn.active { background: var(--gold-bg); border: 1px solid var(--gold-border); color: var(--gold-soft); }
-    .group-subtitle { font-size: 0.78rem; color: rgba(254, 240, 138, 0.85); }
-    .divider-top { padding-top: 10px; border-top: 1px solid rgba(148, 163, 184, 0.16); }
-    .search-sort { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .search-input { width: 185px; max-width: 100%; }
-
-    .progress-wrap { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 190px; font-size: 0.78rem; color: var(--muted); }
-    .progress-track { flex: 1; max-width: 240px; height: 8px; background: rgba(15, 23, 42, 0.9); border-radius: 999px; overflow: hidden; }
-    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #eab308, #34d399); transition: width 0.25s ease; }
-    .link-btn { font-size: 0.78rem; color: var(--muted); text-decoration: underline; }
-    .link-btn:hover { color: var(--rose-soft); }
-
-    /* 3D Flashcard */
-    .stage-meta {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; padding: 0 4px;
-    }
-    .shortcuts-hint { display: none; color: #64748b; }
-    @media (min-width: 640px) { .shortcuts-hint { display: inline; } }
-
-    .perspective { perspective: 1200px; }
-    .card-inner {
-      display: grid; position: relative; width: 100%; min-height: 360px;
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-      transform-style: preserve-3d; cursor: pointer; user-select: none;
-    }
-    .card-inner.is-flipped { transform: rotateY(180deg); }
-    .card-face {
-      grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-      display: flex; flex-direction: column; justify-content: space-between;
-      border-radius: 24px; padding: 24px; box-shadow: 0 22px 45px rgba(0, 0, 0, 0.45);
-    }
-    .card-inner:not(.is-flipped) .card-back { pointer-events: none; }
-    .card-inner.is-flipped .card-front { pointer-events: none; }
-    .card-front {
-      background: linear-gradient(135deg, #1e293b 0%, #172033 55%, #0f172a 100%);
-      border: 1px solid rgba(234, 179, 8, 0.28);
-    }
-    .card-back {
-      transform: rotateY(180deg);
-      background: linear-gradient(135deg, rgba(120, 53, 15, 0.32) 0%, #1e293b 48%, #0f172a 100%);
-      border: 1px solid rgba(250, 204, 21, 0.45);
-    }
-    .card-top, .card-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-    .card-bottom { padding-top: 14px; border-top: 1px solid rgba(148, 163, 184, 0.16); }
-
-    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; }
-    .badge-gold { background: var(--gold-bg); border: 1px solid var(--gold-border); color: #fcd34d; }
-    .badge-slate { background: rgba(51, 65, 85, 0.85); color: #e2e8f0; }
-    .badge-indigo { background: var(--indigo-bg); border: 1px solid var(--indigo-border); color: var(--indigo-soft); }
-    .badge-emerald { background: var(--emerald-bg); border: 1px solid var(--emerald-border); color: var(--emerald-soft); }
-
-    .card-center { text-align: center; margin: 20px 0; }
-    .card-prompt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin: 0 0 8px; }
-    .card-name {
-      margin: 0; font-size: clamp(1.9rem, 5vw, 3rem); font-weight: 700;
-      color: #fff; line-height: 1.18; word-break: break-word;
-    }
-    .card-phonetic {
-      font-size: clamp(1.5rem, 4.2vw, 2.35rem); font-weight: 700;
-      color: var(--gold-soft); line-height: 1.25; margin-bottom: 6px;
-    }
-    .stress-note { font-size: 0.74rem; color: var(--muted); margin: 0 0 14px; }
-    .tip-box {
-      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 16px; padding: 12px 14px; max-width: 560px; margin: 0 auto; text-align: left;
-    }
-    .tip-title { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(252, 211, 77, 0.85); margin: 0 0 4px; }
-    .tip-text { font-size: 0.86rem; color: #e2e8f0; line-height: 1.48; margin: 0; }
-
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 10px 15px; border-radius: 12px; font-size: 0.86rem; font-weight: 600; transition: all 0.15s;
-    }
-    .btn-gold { background: var(--gold); color: #090d16; }
-    .btn-gold:hover { background: var(--gold-bright); }
-    .btn-slate { background: rgba(51, 65, 85, 0.85); color: #f1f5f9; border: 1px solid rgba(148, 163, 184, 0.22); }
-    .btn-slate:hover { background: rgba(71, 85, 105, 0.9); }
-    .btn-dark { background: rgba(30, 41, 59, 0.9); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.22); }
-    .btn-dark:hover { background: rgba(51, 65, 85, 0.9); }
-    .btn-rose { background: var(--rose-bg); border: 1px solid var(--rose-border); color: var(--rose-soft); }
-    .btn-rose:hover { background: rgba(244, 63, 94, 0.25); }
-    .btn-emerald { background: var(--emerald-bg); border: 1px solid var(--emerald-border); color: var(--emerald-soft); }
-    .btn-emerald:hover { background: rgba(16, 185, 129, 0.28); }
-
-    .speaking-pulse { animation: pulseRing 1.1s ease-out infinite; }
-    @keyframes pulseRing {
-      0% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.55); }
-      70% { box-shadow: 0 0 0 12px rgba(234, 179, 8, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); }
-    }
-
-    .nav-bar { margin-top: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
-    .nav-group { display: flex; gap: 8px; flex: 1; min-width: 240px; }
-    .nav-group .btn { flex: 1; }
-    @media (min-width: 640px) {
-      .nav-group { flex: none; min-width: 0; }
-      .nav-group .btn { flex: none; }
-    }
-
-    .empty-box {
-      background: rgba(30, 41, 59, 0.65); border: 1px solid var(--border);
-      border-radius: 22px; padding: 36px 20px; text-align: center;
-    }
-
-    /* Table */
-    .table-card { background: rgba(30, 41, 59, 0.6); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
-    .table-scroll { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; text-align: left; }
-    th {
-      padding: 12px 14px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em;
-      color: var(--muted); background: rgba(15, 23, 42, 0.65); border-bottom: 1px solid var(--border);
-    }
-    td { padding: 12px 14px; font-size: 0.88rem; border-bottom: 1px solid rgba(148, 163, 184, 0.14); vertical-align: middle; }
-    tr:hover td { background: rgba(51, 65, 85, 0.28); }
-    .col-group { display: none; }
-    @media (min-width: 640px) { .col-group { display: table-cell; } }
-    .mini-btn { padding: 6px 9px; border-radius: 8px; font-size: 0.76rem; font-weight: 600; border: 1px solid transparent; }
-
-    /* Toast & Modal */
-    .toast {
-      position: fixed; bottom: 20px; right: 20px; z-index: 60;
-      background: rgba(15, 23, 42, 0.96); border: 1px solid var(--gold-border); color: var(--gold-soft);
-      padding: 10px 16px; border-radius: 12px; font-size: 0.85rem; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-      opacity: 0; transform: translateY(8px); pointer-events: none; transition: all 0.2s ease;
-    }
-    .toast.show { opacity: 1; transform: translateY(0); }
-
-    .modal-backdrop {
-      position: fixed; inset: 0; z-index: 70; background: rgba(2, 6, 23, 0.78);
-      backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px;
-    }
-    .modal-card {
-      background: #1e293b; border: 1px solid var(--border); border-radius: 18px;
-      max-width: 360px; width: 100%; padding: 22px; box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
-    }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
-  </style>
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="container">
-    <header class="header">
-      <div class="brand">
-        <span id="brand-icon" class="brand-icon" aria-hidden="true">🃏</span>
-        <div>
-          <h1 class="brand-title">Flipka</h1>
-          <p id="deck-subtitle-header" class="brand-sub">Ładowanie talii…</p>
-        </div>
-      </div>
+  <div class="app-shell">
 
-      <div class="header-actions">
-        <button id="refresh-decks-btn" type="button" class="sync-btn" title="Pobierz nowe talie z GitHub Pages">↻ Odśwież talie</button>
-        <button id="install-pwa-btn" type="button" class="install-btn hidden">📲 Zainstaluj</button>
-        <div class="tabs">
-          <button id="tab-flashcards" type="button" class="tab-btn active">Fiszki</button>
-          <button id="tab-list" type="button" class="tab-btn">Lista (<span id="list-count-badge">0</span>)</button>
-        </div>
-      </div>
-    </header>
-
-    <!-- Deck Selector -->
-    <section class="panel">
-      <div class="deck-bar">
-        <span class="label-caps">Talie</span>
-        <div id="deck-pills" class="deck-pills"></div>
-      </div>
-    </section>
-
-    <!-- Voice Controls -->
-    <section class="panel">
-      <div class="tts-row">
-        <div class="tts-group">
-          <span class="label-caps">Głos</span>
-          <select id="voice-select" aria-label="Wybierz głos syntezatora" class="select voice-select">
-            <option value="">Ładowanie głosów…</option>
-          </select>
-          <span id="tts-warning" class="warning-pill hidden"></span>
-        </div>
-
-        <div class="tts-group">
-          <label class="inline-label">
-            <span>Tempo:</span>
-            <input id="rate-slider" type="range" min="0.6" max="1.2" step="0.05" value="0.9" class="rate-slider" />
-            <span id="rate-value" class="mono" style="color:#fef08a; min-width:38px;">0.90x</span>
-          </label>
-          <label class="inline-label" style="cursor:pointer;">
-            <input id="autoplay-toggle" type="checkbox" style="accent-color:#eab308;" />
-            <span>Czytaj automatycznie</span>
-          </label>
-        </div>
-      </div>
-    </section>
-
-    <!-- Filters -->
-    <section class="panel filter-stack">
-      <div id="group-row" class="filter-row hidden">
-        <div class="chip-group">
-          <span id="group-label" class="label-muted" style="margin-right:4px;">Grupy:</span>
-          <div id="group-filters" class="chip-group"></div>
-        </div>
-        <div id="group-mode-wrapper" class="mode-switch hidden">
-          <button id="mode-upto" type="button" class="mode-btn active">Do tej grupy</button>
-          <button id="mode-exact" type="button" class="mode-btn">Tylko ta grupa</button>
-        </div>
-      </div>
-
-      <div id="group-subtitle" class="group-subtitle hidden"></div>
-
-      <div id="category-search-row" class="filter-row">
-        <div id="category-filters" class="chip-group"></div>
-        <div class="search-sort">
-          <input id="search-input" type="search" placeholder="Szukaj fiszki…" class="input search-input" />
-          <select id="sort-select" aria-label="Sortowanie" class="select">
-            <option value="freq">Domyślna kolejność</option>
-            <option value="group">Według grupy</option>
-            <option value="alpha">Alfabetycznie (A–Z)</option>
-            <option value="random">Losowo</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="filter-row divider-top">
-        <div class="progress-wrap">
-          <span>Opanowane: <strong id="known-count" style="color:#6ee7b7;">0</strong> / <span id="total-filtered-count">0</span></span>
-          <div class="progress-track">
-            <div id="progress-bar" class="progress-fill"></div>
+    <!-- ==================== SCREEN 1: HOME (MOJE TALIE) ==================== -->
+    <section id="screen-home" class="screen" aria-label="Lista zainstalowanych talii">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="brand-mark" aria-hidden="true">🃏</span>
+          <div class="title-group">
+            <h1 class="page-title">Flipka</h1>
+            <p class="page-subtitle">Twoje talie fiszek offline</p>
           </div>
         </div>
-        <div class="tts-group">
-          <label class="inline-label" style="cursor:pointer; font-size:0.78rem;">
-            <input id="only-unlearned-toggle" type="checkbox" style="accent-color:#eab308;" />
-            <span>Tylko do powtórki</span>
-          </label>
-          <button id="reset-progress-btn" type="button" class="link-btn">Resetuj postęp</button>
+
+        <div class="topbar-actions">
+          <button id="install-pwa-btn" type="button" class="btn btn-sm btn-emerald hidden">📲 Zainstaluj aplikację</button>
+          <button id="open-catalog-btn" type="button" class="btn-plus" aria-label="Dodaj talię z katalogu" title="Przeglądaj talie do zainstalowania">
+            <span class="plus-glyph" aria-hidden="true">+</span>
+            <span class="plus-label">Dodaj talię</span>
+          </button>
         </div>
+      </header>
+
+      <div id="home-summary" class="home-summary hidden">
+        <span id="home-summary-decks"></span>
+        <span id="home-summary-progress" class="tabular"></span>
       </div>
+
+      <div id="home-empty" class="empty-box hidden">
+        <div class="empty-icon" aria-hidden="true">📚</div>
+        <h2>Nie masz jeszcze żadnych talii</h2>
+        <p>Otwórz katalog dostępnych talii i zainstaluj wybrane zestawy na urządzeniu. Po pobraniu każda talia działa w 100% offline.</p>
+        <button id="empty-open-catalog-btn" type="button" class="btn btn-primary">
+          <span aria-hidden="true">+</span> Przeglądaj dostępne talie
+        </button>
+      </div>
+
+      <div id="installed-decks-grid" class="deck-grid hidden"></div>
     </section>
 
-    <!-- Error / Loading State -->
-    <div id="load-error" class="empty-box hidden" style="margin-bottom:14px;">
-      <div style="font-size:2rem; margin-bottom:8px;" aria-hidden="true">📡</div>
-      <h2 style="margin:0 0 6px; font-size:1.05rem;">Nie udało się wczytać talii</h2>
-      <p id="load-error-msg" style="margin:0 0 16px; font-size:0.85rem; color:#94a3b8;">Upewnij się, że aplikacja działa przez serwer (np. GitHub Pages) i plik decks/index.json jest dostępny.</p>
-      <button id="retry-load-btn" type="button" class="btn btn-gold">Spróbuj ponownie</button>
-    </div>
-
-    <!-- Flashcards View -->
-    <main id="view-flashcards">
-      <div id="empty-state" class="empty-box hidden">
-        <div style="font-size:2rem; margin-bottom:8px;" aria-hidden="true">🎉</div>
-        <h2 style="margin:0 0 6px; font-size:1.05rem;">Brak fiszek dla wybranych filtrów</h2>
-        <p style="margin:0 0 16px; font-size:0.85rem; color:#94a3b8;">Wyłącz filtr „Tylko do powtórki” albo zmień wyszukiwanie.</p>
-        <button id="clear-filters-btn" type="button" class="btn btn-gold">Wyczyść filtry</button>
-      </div>
-
-      <div id="card-stage" class="hidden">
-        <div class="stage-meta">
-          <span id="card-counter" style="font-weight:600; color:#cbd5e1;">Fiszka 1 z 1</span>
-          <span class="shortcuts-hint">Skróty: Spacja (odwróć) • S (czytaj) • W (wolniej) • ← / →</span>
+    <!-- ==================== SCREEN 2: CATALOG (DOSTĘPNE TALIE) ==================== -->
+    <section id="screen-catalog" class="screen hidden" aria-label="Katalog dostępnych talii">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="catalog-back-btn" type="button" class="back-btn" aria-label="Wróć do moich talii">← Talie</button>
+          <div class="title-group">
+            <h2 class="page-title">Dostępne talie</h2>
+            <p class="page-subtitle">Wybierz i zainstaluj talie na urządzeniu</p>
+          </div>
         </div>
 
-        <div class="perspective">
-          <div id="flashcard" class="card-inner" role="button" tabindex="0" aria-label="Kliknij, aby odwrócić fiszkę">
-            <!-- Front -->
-            <div class="card-face card-front">
-              <div class="card-top">
-                <div class="chip-group">
-                  <span id="front-rank" class="badge badge-gold">#1</span>
-                  <span id="front-group" class="badge badge-slate hidden"></span>
+        <div class="topbar-actions">
+          <button id="catalog-refresh-btn" type="button" class="btn btn-sm btn-secondary">↻ Odśwież</button>
+        </div>
+      </header>
+
+      <div class="catalog-toolbar">
+        <input id="catalog-search-input" type="search" placeholder="Szukaj talii w katalogu…" class="input catalog-search" aria-label="Szukaj talii w katalogu" />
+        <span class="online-pill" title="Pobieranie katalogu i nowych talii wymaga dostępu do internetu">🌐 Wymaga internetu</span>
+      </div>
+
+      <div id="catalog-loading" class="catalog-list hidden" aria-busy="true">
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
+
+      <div id="catalog-error" class="empty-box hidden">
+        <div class="empty-icon" aria-hidden="true">📡</div>
+        <h2>Nie można pobrać katalogu talii</h2>
+        <p id="catalog-error-msg">Sprawdź połączenie z internetem i spróbuj ponownie. Zainstalowane wcześniej talie działają bez sieci.</p>
+        <button id="catalog-retry-btn" type="button" class="btn btn-primary">Spróbuj ponownie</button>
+      </div>
+
+      <div id="catalog-empty-search" class="empty-box hidden">
+        <div class="empty-icon" aria-hidden="true">🔍</div>
+        <h2>Brak pasujących talii</h2>
+        <p>Żadna dostępna talia nie pasuje do wpisanego hasła.</p>
+      </div>
+
+      <div id="catalog-list" class="catalog-list hidden"></div>
+    </section>
+
+    <!-- ==================== SCREEN 3: STUDY (NAUKA TALII) ==================== -->
+    <section id="screen-study" class="screen hidden" aria-label="Nauka wybranej talii">
+      <header class="topbar study-topbar">
+        <div class="topbar-left">
+          <button id="study-back-btn" type="button" class="back-btn" aria-label="Wróć do listy talii">← Talie</button>
+          <span id="study-deck-emoji" class="brand-mark" aria-hidden="true">🃏</span>
+          <div class="title-group">
+            <h2 id="study-deck-title" class="page-title">Talia</h2>
+            <p id="study-deck-subtitle" class="page-subtitle"></p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="study-topbar-tools">
+            <button id="toggle-filters-btn" type="button" class="btn btn-sm btn-secondary" aria-expanded="false" aria-controls="filters-panel">
+              <span>Filtry</span>
+              <span id="active-filters-badge" class="badge-count hidden">0</span>
+            </button>
+            <button id="toggle-voice-btn" type="button" class="btn btn-sm btn-secondary" aria-expanded="false" aria-controls="voice-panel">
+              🔊 Głos
+            </button>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Tryb widoku talii">
+            <button id="tab-flashcards" type="button" role="tab" aria-selected="true" class="tab-btn active">Fiszki</button>
+            <button id="tab-list" type="button" role="tab" aria-selected="false" class="tab-btn">Lista (<span id="list-count-badge" class="tabular">0</span>)</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Compact Progress Strip -->
+      <div class="progress-strip">
+        <div class="progress-strip-row">
+          <span class="tabular">
+            Do powtórki dziś: <strong id="due-today-count" style="color: var(--accent-soft);">0</strong>
+            <span style="margin: 0 5px; opacity: 0.45;">•</span>
+            Utrwalone: <strong id="known-count" style="color: var(--emerald-soft);">0</strong> / <span id="total-filtered-count">0</span>
+          </span>
+          <label class="inline-toggle">
+            <input id="only-unlearned-toggle" type="checkbox" checked />
+            <span>Tylko do powtórki dziś</span>
+          </label>
+        </div>
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Collapsible Voice Settings Drawer -->
+      <section id="voice-panel" class="drawer-panel hidden" aria-label="Ustawienia syntezatora mowy">
+        <div class="drawer-row">
+          <div class="tts-group">
+            <span class="label-caps">Głos</span>
+            <select id="voice-select" aria-label="Wybierz głos syntezatora" class="select voice-select">
+              <option value="">Ładowanie głosów…</option>
+            </select>
+            <span id="tts-warning" class="warning-pill hidden"></span>
+          </div>
+
+          <div class="tts-group">
+            <label class="inline-toggle">
+              <span>Tempo:</span>
+              <input id="rate-slider" type="range" min="0.6" max="1.2" step="0.05" value="0.9" class="rate-slider" />
+              <span id="rate-value" class="mono tabular" style="color: var(--accent-soft); min-width: 38px;">0.90x</span>
+            </label>
+            <label class="inline-toggle">
+              <input id="autoplay-toggle" type="checkbox" />
+              <span>Czytaj automatycznie</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Collapsible Generic Filters Drawer -->
+      <section id="filters-panel" class="drawer-panel drawer-stack hidden" aria-label="Filtry i sortowanie fiszek">
+        <div class="drawer-row">
+          <div class="search-sort">
+            <input id="search-input" type="search" placeholder="Szukaj fiszki…" class="input search-input" aria-label="Szukaj fiszki" />
+            <select id="sort-select" aria-label="Kolejność fiszek" class="select">
+              <option value="default">Domyślna kolejność</option>
+              <option value="group" id="sort-option-group">Według grupy</option>
+              <option value="alpha">Alfabetycznie (A–Z)</option>
+              <option value="random">Losowo</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Optional Deck Categories (rendered only if deck defines categories) -->
+        <div id="category-row" class="drawer-row drawer-divider hidden">
+          <div class="chip-group">
+            <span class="label-caps" style="margin-right: 4px;">Kategorie:</span>
+            <div id="category-filters" class="chip-group"></div>
+          </div>
+        </div>
+
+        <!-- Optional Deck Groups (rendered only if deck cards define groups) -->
+        <div id="group-row" class="drawer-stack drawer-divider hidden">
+          <div class="drawer-row">
+            <div class="chip-group">
+              <span id="group-label" class="label-caps" style="margin-right: 4px;">Grupy:</span>
+              <div id="group-filters" class="chip-group"></div>
+            </div>
+            <div id="group-mode-wrapper" class="mode-switch hidden">
+              <button id="mode-upto" type="button" class="mode-btn active">Do tej grupy</button>
+              <button id="mode-exact" type="button" class="mode-btn">Tylko ta grupa</button>
+            </div>
+          </div>
+          <div id="group-subtitle" class="group-subtitle hidden"></div>
+        </div>
+
+        <div class="drawer-row drawer-divider">
+          <button id="clear-filters-drawer-btn" type="button" class="btn btn-sm btn-secondary">Wyczyść filtry</button>
+          <button id="reset-progress-btn" type="button" class="link-btn">Resetuj postęp w tej talii</button>
+        </div>
+      </section>
+
+      <!-- Flashcards Sub-view -->
+      <main id="view-flashcards">
+        <div id="empty-state" class="empty-box hidden">
+          <div id="empty-state-icon" class="empty-icon" aria-hidden="true">🎉</div>
+          <h2 id="empty-state-title">Wszystko powtórzone na dziś!</h2>
+          <p id="empty-state-desc">Wszystkie fiszki w tym widoku są już zaplanowane na kolejne dni.</p>
+          <button id="clear-filters-btn" type="button" class="btn btn-primary">Przeglądaj wszystkie fiszki</button>
+        </div>
+
+        <div id="card-stage" class="hidden">
+          <div class="stage-meta">
+            <span id="card-counter" class="tabular" style="font-weight: 600; color: var(--text-secondary);">Fiszka 1 z 1</span>
+            <span class="shortcuts-hint">Spacja: odwróć • 1/2/3: oceń • S: czytaj • ← / →</span>
+          </div>
+
+          <div class="perspective">
+            <div id="flashcard" class="card-inner" role="button" tabindex="0" aria-label="Kliknij, aby odwrócić fiszkę">
+              <!-- Front -->
+              <div class="card-face card-front">
+                <div class="card-top">
+                  <div class="chip-group">
+                    <span id="front-rank" class="badge badge-accent hidden">#1</span>
+                    <span id="front-group" class="badge badge-slate hidden"></span>
+                  </div>
+                  <div class="chip-group">
+                    <span id="front-category" class="badge badge-sky hidden"></span>
+                    <span id="front-srs-badge" class="badge badge-slate">Nowa</span>
+                  </div>
                 </div>
-                <div class="chip-group">
-                  <span id="front-category" class="badge badge-indigo hidden"></span>
-                  <span id="front-known-badge" class="badge badge-emerald hidden">✓ Opanowane</span>
+
+                <div class="card-center">
+                  <p id="front-prompt" class="card-prompt hidden"></p>
+                  <h3 id="front-name" class="card-front-text"></h3>
+                </div>
+
+                <div class="card-bottom">
+                  <div id="front-tts-actions" class="chip-group">
+                    <button id="front-speak-btn" type="button" class="btn btn-sm btn-primary">🔊 Posłuchaj</button>
+                    <button id="front-slow-btn" type="button" class="btn btn-sm btn-secondary">🐢 Wolniej</button>
+                  </div>
+                  <span class="flip-hint">Kliknij kartę, aby odwrócić →</span>
                 </div>
               </div>
 
-              <div class="card-center">
-                <p id="front-prompt" class="card-prompt">Sprawdź swoją odpowiedź</p>
-                <h2 id="front-name" class="card-name"></h2>
-              </div>
-
-              <div class="card-bottom">
-                <div class="chip-group">
-                  <button id="front-speak-btn" type="button" class="btn btn-gold">🔊 Posłuchaj</button>
-                  <button id="front-slow-btn" type="button" class="btn btn-slate">🐢 Wolniej</button>
+              <!-- Back -->
+              <div class="card-face card-back">
+                <div class="card-top">
+                  <div class="chip-group">
+                    <span id="back-name-small" style="font-size: 0.88rem; font-weight: 600; color: var(--text-secondary);"></span>
+                    <span id="back-group" class="badge badge-slate hidden"></span>
+                  </div>
+                  <span id="back-label" style="font-size: 0.78rem; font-weight: 600; color: var(--accent-soft);">Odpowiedź</span>
                 </div>
-                <span style="font-size:0.78rem; color:#94a3b8;">Kliknij kartę, aby odwrócić →</span>
+
+                <div class="card-center">
+                  <div id="back-phonetic" class="card-back-text"></div>
+                  <p id="back-hint" class="card-back-hint hidden"></p>
+                  <div id="tip-box" class="tip-box hidden">
+                    <p id="tip-title" class="tip-title">Wskazówka</p>
+                    <p id="back-tip" class="tip-text"></p>
+                  </div>
+                </div>
+
+                <div class="card-bottom">
+                  <div id="back-tts-actions" class="chip-group">
+                    <button id="back-speak-btn" type="button" class="btn btn-sm btn-primary">🔊 Posłuchaj</button>
+                    <button id="back-slow-btn" type="button" class="btn btn-sm btn-secondary">🐢 Wolniej</button>
+                  </div>
+                  <span class="flip-hint">Kliknij kartę, aby wrócić</span>
+                </div>
               </div>
             </div>
+          </div>
 
-            <!-- Back -->
-            <div class="card-face card-back">
-              <div class="card-top">
-                <div class="chip-group">
-                  <span id="back-name-small" style="font-size:0.88rem; font-weight:600; color:#cbd5e1;"></span>
-                  <span id="back-group" class="badge badge-slate hidden"></span>
-                </div>
-                <span id="back-label" style="font-size:0.78rem; font-weight:600; color:#fcd34d;">Odpowiedź</span>
-              </div>
-
-              <div class="card-center">
-                <div id="back-phonetic" class="card-phonetic"></div>
-                <p id="back-hint" class="stress-note hidden"></p>
-                <div id="tip-box" class="tip-box hidden">
-                  <p id="tip-title" class="tip-title">Wskazówka</p>
-                  <p id="back-tip" class="tip-text"></p>
-                </div>
-              </div>
-
-              <div class="card-bottom">
-                <div class="chip-group">
-                  <button id="back-speak-btn" type="button" class="btn btn-gold">🔊 Posłuchaj</button>
-                  <button id="back-slow-btn" type="button" class="btn btn-slate">🐢 Wolniej</button>
-                </div>
-                <span style="font-size:0.78rem; color:#94a3b8;">Kliknij kartę, aby wrócić</span>
-              </div>
+          <div class="nav-bar">
+            <div class="srs-bar" role="group" aria-label="Oceń znajomość fiszki">
+              <button id="rate-again-btn" type="button" class="srs-btn btn-rose">
+                <span>↻ Powtórz</span>
+                <span id="rate-again-interval" class="srs-interval">Dziś</span>
+              </button>
+              <button id="rate-hard-btn" type="button" class="srs-btn btn-amber">
+                <span>⚡ Trudne</span>
+                <span id="rate-hard-interval" class="srs-interval">1 dzień</span>
+              </button>
+              <button id="rate-good-btn" type="button" class="srs-btn btn-emerald">
+                <span>✓ Znam</span>
+                <span id="rate-good-interval" class="srs-interval">3 dni</span>
+              </button>
+            </div>
+            <div class="nav-group">
+              <button id="prev-btn" type="button" class="btn btn-secondary">← Poprzednia</button>
+              <button id="flip-btn" type="button" class="btn btn-secondary" style="color: var(--accent-soft);">Odwróć</button>
+              <button id="next-btn" type="button" class="btn btn-secondary">Następna →</button>
             </div>
           </div>
         </div>
+      </main>
 
-        <div class="nav-bar">
-          <div class="nav-group">
-            <button id="prev-btn" type="button" class="btn btn-dark">← Poprzednia</button>
-            <button id="flip-btn" type="button" class="btn btn-dark" style="color:#fef08a;">Odwróć</button>
-            <button id="next-btn" type="button" class="btn btn-dark">Następna →</button>
+      <!-- List Sub-view -->
+      <section id="view-list" class="hidden" aria-label="Lista fiszek w talii">
+        <div class="table-card">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 48px;">#</th>
+                  <th>Przód karty</th>
+                  <th>Odpowiedź</th>
+                  <th id="th-group" class="col-group">Grupa</th>
+                  <th style="text-align: right;">Akcje</th>
+                </tr>
+              </thead>
+              <tbody id="list-tbody"></tbody>
+            </table>
           </div>
-          <div class="nav-group">
-            <button id="mark-practice-btn" type="button" class="btn btn-rose">↻ Jeszcze ćwiczę</button>
-            <button id="mark-known-btn" type="button" class="btn btn-emerald">✓ Znam to!</button>
+          <div id="list-empty" class="hidden" style="padding: 32px; text-align: center; color: var(--muted); font-size: 0.86rem;">
+            Brak pasujących fiszek dla wybranych filtrów.
           </div>
         </div>
-      </div>
-    </main>
-
-    <!-- List View -->
-    <section id="view-list" class="hidden">
-      <div class="table-card">
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th style="width:48px;">#</th>
-                <th>Przód karty</th>
-                <th>Tył / odpowiedź</th>
-                <th id="th-group" class="col-group">Grupa</th>
-                <th style="text-align:right;">Głos / Status</th>
-              </tr>
-            </thead>
-            <tbody id="list-tbody"></tbody>
-          </table>
-        </div>
-        <div id="list-empty" class="hidden" style="padding:32px; text-align:center; color:#94a3b8; font-size:0.86rem;">
-          Brak pasujących fiszek dla wybranych filtrów.
-        </div>
-      </div>
+      </section>
     </section>
 
-    <div id="toast" class="toast"></div>
+    <!-- Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <div id="reset-modal" class="modal-backdrop hidden">
+    <!-- Reset Progress Modal -->
+    <div id="reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
       <div class="modal-card">
-        <h3 style="margin:0; font-size:1.05rem;">Zresetować postęp w tej talii?</h3>
-        <p style="margin:8px 0 0; font-size:0.86rem; color:#cbd5e1; line-height:1.45;">
-          Wszystkie fiszki w bieżącej talii oznaczone jako „Znam to!” wrócą do puli do powtórki.
-        </p>
+        <h3 id="reset-modal-title">Zresetować postęp w tej talii?</h3>
+        <p>Cały harmonogram powtórek w tej talii zostanie wyzerowany — wszystkie fiszki wrócą jako nowe do powtórki dziś.</p>
         <div class="modal-actions">
-          <button id="cancel-reset-btn" type="button" class="btn btn-slate">Anuluj</button>
-          <button id="confirm-reset-btn" type="button" class="btn" style="background:#e11d48; color:#fff;">Resetuj</button>
+          <button id="cancel-reset-btn" type="button" class="btn btn-secondary">Anuluj</button>
+          <button id="confirm-reset-btn" type="button" class="btn btn-danger-solid">Resetuj</button>
         </div>
       </div>
     </div>
+
+    <!-- Uninstall Deck Modal -->
+    <div id="uninstall-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="uninstall-modal-title">
+      <div class="modal-card">
+        <h3 id="uninstall-modal-title">Usunąć talię z urządzenia?</h3>
+        <p id="uninstall-modal-desc">Talia zostanie usunięta z pamięci lokalnej. Zawsze możesz zainstalować ją ponownie z katalogu online.</p>
+        <label class="modal-check">
+          <input id="uninstall-clear-progress" type="checkbox" />
+          <span>Usuń także zapisany postęp nauki</span>
+        </label>
+        <div class="modal-actions">
+          <button id="cancel-uninstall-btn" type="button" class="btn btn-secondary">Anuluj</button>
+          <button id="confirm-uninstall-btn" type="button" class="btn btn-danger-solid">Usuń talię</button>
+        </div>
+      </div>
+    </div>
+
   </div>
 
-  <script>
-    const LAST_DECK_KEY = 'flipka_last_deck_v1';
-    const PREFS_KEY = 'flipka_prefs_v1';
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    const state = {
-      deckRegistry: [],
-      activeDeckId: '',
-      deck: null,
-      view: 'flashcards',
-      selectedGroup: 0,
-      groupMode: 'upto',
-      category: 'all',
-      search: '',
-      sort: 'freq',
-      onlyUnlearned: false,
-      currentIndex: 0,
-      isFlipped: false,
-      knownIds: new Set(),
-      randomOrder: [],
-      rate: 0.9,
-      autoplay: false,
-      selectedVoiceURI: '',
-      voicesByLang: {},
-      voices: []
-    };
-
-    const el = {
-      brandIcon: document.getElementById('brand-icon'),
-      deckSubtitleHeader: document.getElementById('deck-subtitle-header'),
-      refreshDecksBtn: document.getElementById('refresh-decks-btn'),
-      installPwaBtn: document.getElementById('install-pwa-btn'),
-      tabFlashcards: document.getElementById('tab-flashcards'),
-      tabList: document.getElementById('tab-list'),
-      listCountBadge: document.getElementById('list-count-badge'),
-      deckPills: document.getElementById('deck-pills'),
-      voiceSelect: document.getElementById('voice-select'),
-      ttsWarning: document.getElementById('tts-warning'),
-      rateSlider: document.getElementById('rate-slider'),
-      rateValue: document.getElementById('rate-value'),
-      autoplayToggle: document.getElementById('autoplay-toggle'),
-      groupRow: document.getElementById('group-row'),
-      groupLabel: document.getElementById('group-label'),
-      groupFilters: document.getElementById('group-filters'),
-      groupModeWrapper: document.getElementById('group-mode-wrapper'),
-      modeUpto: document.getElementById('mode-upto'),
-      modeExact: document.getElementById('mode-exact'),
-      groupSubtitle: document.getElementById('group-subtitle'),
-      categorySearchRow: document.getElementById('category-search-row'),
-      categoryFilters: document.getElementById('category-filters'),
-      searchInput: document.getElementById('search-input'),
-      sortSelect: document.getElementById('sort-select'),
-      knownCount: document.getElementById('known-count'),
-      totalFilteredCount: document.getElementById('total-filtered-count'),
-      progressBar: document.getElementById('progress-bar'),
-      onlyUnlearnedToggle: document.getElementById('only-unlearned-toggle'),
-      resetProgressBtn: document.getElementById('reset-progress-btn'),
-      loadError: document.getElementById('load-error'),
-      loadErrorMsg: document.getElementById('load-error-msg'),
-      retryLoadBtn: document.getElementById('retry-load-btn'),
-      viewFlashcards: document.getElementById('view-flashcards'),
-      viewList: document.getElementById('view-list'),
-      emptyState: document.getElementById('empty-state'),
-      clearFiltersBtn: document.getElementById('clear-filters-btn'),
-      cardStage: document.getElementById('card-stage'),
-      cardCounter: document.getElementById('card-counter'),
-      flashcard: document.getElementById('flashcard'),
-      frontRank: document.getElementById('front-rank'),
-      frontGroup: document.getElementById('front-group'),
-      frontCategory: document.getElementById('front-category'),
-      frontKnownBadge: document.getElementById('front-known-badge'),
-      frontPrompt: document.getElementById('front-prompt'),
-      frontName: document.getElementById('front-name'),
-      frontSpeakBtn: document.getElementById('front-speak-btn'),
-      frontSlowBtn: document.getElementById('front-slow-btn'),
-      backNameSmall: document.getElementById('back-name-small'),
-      backGroup: document.getElementById('back-group'),
-      backLabel: document.getElementById('back-label'),
-      backPhonetic: document.getElementById('back-phonetic'),
-      backHint: document.getElementById('back-hint'),
-      tipBox: document.getElementById('tip-box'),
-      tipTitle: document.getElementById('tip-title'),
-      backTip: document.getElementById('back-tip'),
-      backSpeakBtn: document.getElementById('back-speak-btn'),
-      backSlowBtn: document.getElementById('back-slow-btn'),
-      prevBtn: document.getElementById('prev-btn'),
-      flipBtn: document.getElementById('flip-btn'),
-      nextBtn: document.getElementById('next-btn'),
-      markPracticeBtn: document.getElementById('mark-practice-btn'),
-      markKnownBtn: document.getElementById('mark-known-btn'),
-      thGroup: document.getElementById('th-group'),
-      listTbody: document.getElementById('list-tbody'),
-      listEmpty: document.getElementById('list-empty'),
-      toast: document.getElementById('toast'),
-      resetModal: document.getElementById('reset-modal'),
-      cancelResetBtn: document.getElementById('cancel-reset-btn'),
-      confirmResetBtn: document.getElementById('confirm-reset-btn')
-    };
-
-    let toastTimer = null;
-    function showToast(msg) {
-      el.toast.textContent = msg;
-      el.toast.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2200);
-    }
-
-    // Per-deck progress storage
-    function storageKeyForDeck(deckId) {
-      return `flipka_known_${deckId}`;
-    }
-
-    function loadProgress(deckId) {
-      state.knownIds = new Set();
-      try {
-        const saved = localStorage.getItem(storageKeyForDeck(deckId));
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) parsed.forEach((id) => state.knownIds.add(id));
-        }
-      } catch (e) {}
-    }
-
-    function saveProgress() {
-      if (!state.deck) return;
-      try {
-        localStorage.setItem(storageKeyForDeck(state.deck.id), JSON.stringify(Array.from(state.knownIds)));
-      } catch (e) {}
-    }
-
-    function loadPrefs() {
-      try {
-        const raw = localStorage.getItem(PREFS_KEY);
-        if (!raw) return;
-        const p = JSON.parse(raw);
-        if (typeof p.rate === 'number' && p.rate >= 0.6 && p.rate <= 1.2) {
-          state.rate = p.rate;
-          el.rateSlider.value = String(p.rate);
-          el.rateValue.textContent = `${p.rate.toFixed(2)}x`;
-        }
-        if (typeof p.autoplay === 'boolean') {
-          state.autoplay = p.autoplay;
-          el.autoplayToggle.checked = p.autoplay;
-        }
-        if (p.voicesByLang && typeof p.voicesByLang === 'object') {
-          state.voicesByLang = p.voicesByLang;
-        }
-      } catch (e) {}
-    }
-
-    function savePrefs() {
-      try {
-        localStorage.setItem(PREFS_KEY, JSON.stringify({
-          rate: state.rate,
-          autoplay: state.autoplay,
-          voicesByLang: state.voicesByLang
-        }));
-      } catch (e) {}
-    }
-
-    // PWA Service Worker & Install Prompt
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
-    let deferredPrompt = null;
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      el.installPwaBtn.classList.remove('hidden');
-    });
-
-    el.installPwaBtn.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      if (choice && choice.outcome === 'accepted') showToast('Flipka została zainstalowana!');
-      deferredPrompt = null;
-      el.installPwaBtn.classList.add('hidden');
-    });
-
-    window.addEventListener('appinstalled', () => el.installPwaBtn.classList.add('hidden'));
-
-    // Speech Synthesis (auto-matches active deck language)
-    const hasTTS = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
-
-    function activeLang() {
-      return (state.deck && state.deck.lang) ? state.deck.lang : 'pl-PL';
-    }
-
-    function populateVoices() {
-      if (!hasTTS) {
-        el.voiceSelect.classList.add('hidden');
-        el.ttsWarning.textContent = 'Przeglądarka nie obsługuje syntezatora mowy.';
-        el.ttsWarning.classList.remove('hidden');
-        return;
-      }
-
-      const langCode = activeLang().toLowerCase();
-      const langPrefix = langCode.split('-')[0];
-      const allVoices = window.speechSynthesis.getVoices() || [];
-      const matching = allVoices.filter((v) => (v.lang || '').toLowerCase().startsWith(langPrefix));
-
-      state.voices = matching.length > 0 ? matching : allVoices;
-      el.voiceSelect.innerHTML = '';
-
-      if (state.voices.length === 0) {
-        const opt = document.createElement('option');
-        opt.value = '';
-        opt.textContent = `Domyślny syntezator (${activeLang()})`;
-        el.voiceSelect.appendChild(opt);
-        return;
-      }
-
-      if (matching.length === 0) {
-        el.ttsWarning.textContent = `Brak głosu ${activeLang()} — używam domyślnego.`;
-        el.ttsWarning.classList.remove('hidden');
-      } else {
-        el.ttsWarning.classList.add('hidden');
-      }
-
-      state.voices.forEach((voice) => {
-        const opt = document.createElement('option');
-        opt.value = voice.voiceURI;
-        opt.textContent = `${voice.name} (${voice.lang})`;
-        el.voiceSelect.appendChild(opt);
-      });
-
-      const savedForLang = state.voicesByLang[langPrefix] || '';
-      if (savedForLang && state.voices.some((v) => v.voiceURI === savedForLang)) {
-        state.selectedVoiceURI = savedForLang;
-      } else if (!state.selectedVoiceURI || !state.voices.some((v) => v.voiceURI === state.selectedVoiceURI)) {
-        const preferred = matching.find((v) => /google|paulina|zosia|marek|polski|samantha|daniel/i.test(v.name)) || matching[0] || state.voices[0];
-        if (preferred) state.selectedVoiceURI = preferred.voiceURI;
-      }
-      el.voiceSelect.value = state.selectedVoiceURI;
-    }
-
-    let activeSpeakingBtn = null;
-    function speakText(text, slow = false, triggerBtn = null) {
-      if (!hasTTS) {
-        showToast('Syntezator mowy jest niedostępny w tej przeglądarce.');
-        return;
-      }
-      if (!text) return;
-      try {
-        if (activeSpeakingBtn) {
-          activeSpeakingBtn.classList.remove('speaking-pulse');
-          activeSpeakingBtn = null;
-        }
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = activeLang();
-        utter.rate = slow ? Math.max(0.55, state.rate * 0.72) : state.rate;
-        utter.pitch = 1.0;
-
-        if (state.selectedVoiceURI) {
-          const found = state.voices.find((v) => v.voiceURI === state.selectedVoiceURI);
-          if (found) utter.voice = found;
-        }
-        if (triggerBtn) {
-          activeSpeakingBtn = triggerBtn;
-          triggerBtn.classList.add('speaking-pulse');
-          const clearPulse = () => {
-            triggerBtn.classList.remove('speaking-pulse');
-            if (activeSpeakingBtn === triggerBtn) activeSpeakingBtn = null;
-          };
-          utter.onend = clearPulse;
-          utter.onerror = clearPulse;
-        }
-        window.speechSynthesis.speak(utter);
-      } catch (err) {
-        showToast('Nie udało się odtworzyć głosu.');
-      }
-    }
-
-    if (hasTTS && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
-      window.speechSynthesis.onvoiceschanged = populateVoices;
-    }
-
-    // Deck Loading (supports live refresh from GitHub Pages + offline fallback via SW)
-    async function loadDeckRegistry(forceFresh = false) {
-      const url = forceFresh ? `./decks/index.json?t=${Date.now()}` : './decks/index.json';
-      const res = await fetch(url, forceFresh ? { cache: 'no-store' } : undefined);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      if (!data || !Array.isArray(data.decks) || data.decks.length === 0) {
-        throw new Error('Brak talii w decks/index.json');
-      }
-      state.deckRegistry = data.decks;
-    }
-
-    async function selectDeck(deckId, forceFresh = false) {
-      const meta = state.deckRegistry.find((d) => d.id === deckId) || state.deckRegistry[0];
-      if (!meta) return;
-
-      const url = forceFresh ? `${meta.file}?t=${Date.now()}` : meta.file;
-      const res = await fetch(url, forceFresh ? { cache: 'no-store' } : undefined);
-      if (!res.ok) throw new Error(`Nie można wczytać talii (${res.status})`);
-      const deck = await res.json();
-
-      state.activeDeckId = meta.id;
-      state.deck = deck;
-      state.selectedGroup = 0;
-      state.groupMode = 'upto';
-      state.category = 'all';
-      state.search = '';
-      el.searchInput.value = '';
-      state.currentIndex = 0;
-      state.isFlipped = false;
-
-      try { localStorage.setItem(LAST_DECK_KEY, meta.id); } catch (e) {}
-
-      loadProgress(deck.id);
-      shuffleIds();
-      populateVoices();
-      renderAll();
-    }
-
-    async function initApp(forceFresh = false) {
-      el.loadError.classList.add('hidden');
-      try {
-        await loadDeckRegistry(forceFresh);
-        let preferredId = '';
-        try { preferredId = localStorage.getItem(LAST_DECK_KEY) || ''; } catch (e) {}
-        const targetId = state.deckRegistry.some((d) => d.id === preferredId)
-          ? preferredId
-          : state.deckRegistry[0].id;
-        await selectDeck(targetId, forceFresh);
-
-        // Handle App Shortcut query params (?mode=review | ?mode=random)
-        const params = new URLSearchParams(window.location.search);
-        const mode = params.get('mode');
-        if (mode === 'review') {
-          state.onlyUnlearned = true;
-          el.onlyUnlearnedToggle.checked = true;
-          renderAll();
-        } else if (mode === 'random') {
-          state.sort = 'random';
-          el.sortSelect.value = 'random';
-          shuffleIds();
-          renderAll();
-        }
-      } catch (err) {
-        el.cardStage.classList.add('hidden');
-        el.loadErrorMsg.textContent = `Szczegóły: ${err.message}. Uruchom aplikację przez GitHub Pages lub lokalny serwer HTTP.`;
-        el.loadError.classList.remove('hidden');
-      }
-    }
-
-    el.refreshDecksBtn.addEventListener('click', async () => {
-      el.refreshDecksBtn.disabled = true;
-      el.refreshDecksBtn.textContent = '↻ Sprawdzam…';
-      try {
-        await loadDeckRegistry(true);
-        const targetId = state.deckRegistry.some((d) => d.id === state.activeDeckId)
-          ? state.activeDeckId
-          : state.deckRegistry[0].id;
-        await selectDeck(targetId, true);
-        showToast(`Zaktualizowano! Dostępne talie: ${state.deckRegistry.length}`);
-      } catch (err) {
-        showToast('Brak połączenia — pracujesz na zapisanej kopii offline.');
-      } finally {
-        el.refreshDecksBtn.disabled = false;
-        el.refreshDecksBtn.textContent = '↻ Odśwież talie';
-      }
-    });
-
-    el.retryLoadBtn.addEventListener('click', () => initApp(true));
-
-    function shuffleIds() {
-      const cards = (state.deck && state.deck.cards) || [];
-      const ids = cards.map((c) => c.id);
-      for (let i = ids.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [ids[i], ids[j]] = [ids[j], ids[i]];
-      }
-      state.randomOrder = ids;
-    }
-
-    function getDeckGroups() {
-      if (!state.deck || !Array.isArray(state.deck.cards)) return [];
-      const set = new Set();
-      state.deck.cards.forEach((c) => {
-        if (typeof c.group === 'number') set.add(c.group);
-      });
-      return Array.from(set).sort((a, b) => a - b);
-    }
-
-    function getFilteredCards() {
-      if (!state.deck || !Array.isArray(state.deck.cards)) return [];
-      const q = state.search.trim().toLowerCase();
-      let list = state.deck.cards.filter((card) => {
-        if (state.selectedGroup > 0 && typeof card.group === 'number') {
-          if (state.groupMode === 'upto' && card.group > state.selectedGroup) return false;
-          if (state.groupMode === 'exact' && card.group !== state.selectedGroup) return false;
-        }
-        if (state.category !== 'all' && card.category !== state.category) return false;
-        if (state.onlyUnlearned && state.knownIds.has(card.id)) return false;
-        if (q) {
-          const hay = `${card.front || ''} ${card.back || ''} ${card.tip || ''}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-
-      if (state.sort === 'freq') {
-        list.sort((a, b) => (a.freq ?? a.id) - (b.freq ?? b.id));
-      } else if (state.sort === 'group') {
-        list.sort((a, b) => (a.group ?? 0) - (b.group ?? 0) || (a.freq ?? a.id) - (b.freq ?? b.id));
-      } else if (state.sort === 'alpha') {
-        list.sort((a, b) => (a.front || '').localeCompare(b.front || '', 'pl'));
-      } else if (state.sort === 'random') {
-        const orderMap = new Map(state.randomOrder.map((id, idx) => [id, idx]));
-        list.sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
-      }
-      return list;
-    }
-
-    function renderDeckPills() {
-      el.deckPills.innerHTML = '';
-      state.deckRegistry.forEach((meta) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = meta.id === state.activeDeckId ? 'deck-pill active' : 'deck-pill';
-        btn.textContent = `${meta.emoji || '🃏'} ${meta.title}`;
-        btn.addEventListener('click', () => {
-          if (meta.id !== state.activeDeckId) selectDeck(meta.id, false);
-        });
-        el.deckPills.appendChild(btn);
-      });
-    }
-
-    function renderGroupFilters() {
-      const groups = getDeckGroups();
-      if (groups.length === 0) {
-        el.groupRow.classList.add('hidden');
-        el.groupSubtitle.classList.add('hidden');
-        el.categorySearchRow.classList.remove('divider-top');
-        return;
-      }
-
-      el.groupRow.classList.remove('hidden');
-      el.categorySearchRow.classList.add('divider-top');
-      el.groupLabel.textContent = `${state.deck.groupLabel || 'Grupy'}:`;
-      el.modeUpto.textContent = state.deck.groupCumulativeLabel || 'Do tej grupy';
-      el.modeExact.textContent = state.deck.groupExactLabel || 'Tylko ta grupa';
-      const prefix = state.deck.groupPrefix || 'Grupa';
-      const titles = state.deck.groupTitles || {};
-
-      el.groupFilters.innerHTML = '';
-      const options = [{ val: 0, label: 'Wszystkie' }].concat(
-        groups.map((g) => ({ val: g, label: `${prefix} ${g}` }))
-      );
-
-      options.forEach((opt) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = opt.label;
-        if (opt.val > 0 && titles[String(opt.val)]) btn.title = titles[String(opt.val)];
-        btn.className = state.selectedGroup === opt.val ? 'chip active-gold' : 'chip';
-        btn.addEventListener('click', () => {
-          state.selectedGroup = opt.val;
-          state.currentIndex = 0;
-          state.isFlipped = false;
-          renderAll();
-        });
-        el.groupFilters.appendChild(btn);
-      });
-
-      if (state.selectedGroup > 0) {
-        el.groupModeWrapper.classList.remove('hidden');
-        el.modeUpto.classList.toggle('active', state.groupMode === 'upto');
-        el.modeExact.classList.toggle('active', state.groupMode === 'exact');
-        const gTitle = titles[String(state.selectedGroup)] || `${prefix} ${state.selectedGroup}`;
-        el.groupSubtitle.textContent = state.groupMode === 'upto'
-          ? `Pokazuję fiszki od ${prefix} 1 do ${state.selectedGroup} (${gTitle})`
-          : `Pokazuję fiszki z: ${gTitle}`;
-        el.groupSubtitle.classList.remove('hidden');
-      } else {
-        el.groupModeWrapper.classList.add('hidden');
-        el.groupSubtitle.classList.add('hidden');
-      }
-    }
-
-    function renderCategoryFilters() {
-      el.categoryFilters.innerHTML = '';
-      const cats = (state.deck && state.deck.categories) ? state.deck.categories : null;
-      if (!cats || Object.keys(cats).length === 0) return;
-
-      const entries = [['all', 'Wszystkie'], ...Object.entries(cats)];
-      entries.forEach(([key, label]) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = label;
-        btn.className = state.category === key ? 'chip active-indigo' : 'chip';
-        btn.addEventListener('click', () => {
-          state.category = key;
-          state.currentIndex = 0;
-          state.isFlipped = false;
-          renderAll();
-        });
-        el.categoryFilters.appendChild(btn);
-      });
-    }
-
-    function renderProgress(filteredCards) {
-      const total = filteredCards.length;
-      const knownInFiltered = filteredCards.filter((c) => state.knownIds.has(c.id)).length;
-      el.knownCount.textContent = String(knownInFiltered);
-      el.totalFilteredCount.textContent = String(total);
-      el.listCountBadge.textContent = String(total);
-      const pct = total > 0 ? Math.round((knownInFiltered / total) * 100) : 0;
-      el.progressBar.style.width = `${pct}%`;
-    }
-
-    function renderFlashcard(filteredCards, autoSpeak = false) {
-      if (filteredCards.length === 0) {
-        el.emptyState.classList.remove('hidden');
-        el.cardStage.classList.add('hidden');
-        return;
-      }
-      el.emptyState.classList.add('hidden');
-      el.cardStage.classList.remove('hidden');
-
-      if (state.currentIndex >= filteredCards.length) state.currentIndex = 0;
-      if (state.currentIndex < 0) state.currentIndex = filteredCards.length - 1;
-
-      const card = filteredCards[state.currentIndex];
-      const isKnown = state.knownIds.has(card.id);
-      const prefix = state.deck.groupPrefix || 'Grupa';
-      const cats = state.deck.categories || {};
-
-      el.cardCounter.textContent = `Fiszka ${state.currentIndex + 1} z ${filteredCards.length}`;
-      el.frontRank.textContent = `#${card.freq ?? card.id}`;
-
-      if (typeof card.group === 'number') {
-        el.frontGroup.textContent = `${prefix} ${card.group}`;
-        el.frontGroup.classList.remove('hidden');
-        el.backGroup.textContent = `${prefix} ${card.group}`;
-        el.backGroup.classList.remove('hidden');
-      } else {
-        el.frontGroup.classList.add('hidden');
-        el.backGroup.classList.add('hidden');
-      }
-
-      if (card.category && cats[card.category]) {
-        el.frontCategory.textContent = cats[card.category];
-        el.frontCategory.classList.remove('hidden');
-      } else {
-        el.frontCategory.classList.add('hidden');
-      }
-
-      el.frontKnownBadge.classList.toggle('hidden', !isKnown);
-      el.frontPrompt.textContent = state.deck.promptText || 'Sprawdź odpowiedź';
-      el.frontName.textContent = card.front;
-
-      el.backNameSmall.textContent = card.front;
-      el.backLabel.textContent = state.deck.backLabel || 'Odpowiedź';
-      el.backPhonetic.textContent = card.back;
-
-      if (state.deck.backHint) {
-        el.backHint.textContent = state.deck.backHint;
-        el.backHint.classList.remove('hidden');
-      } else {
-        el.backHint.classList.add('hidden');
-      }
-
-      if (card.tip) {
-        el.tipTitle.textContent = state.deck.tipLabel || 'Wskazówka';
-        el.backTip.textContent = card.tip;
-        el.tipBox.classList.remove('hidden');
-      } else {
-        el.tipBox.classList.add('hidden');
-      }
-
-      el.flashcard.classList.toggle('is-flipped', state.isFlipped);
-
-      if (autoSpeak && state.autoplay && state.view === 'flashcards') {
-        speakText(card.tts || card.front, false);
-      }
-    }
-
-    function renderList(filteredCards) {
-      el.listTbody.innerHTML = '';
-      if (filteredCards.length === 0) {
-        el.listEmpty.classList.remove('hidden');
-        return;
-      }
-      el.listEmpty.classList.add('hidden');
-      const prefix = state.deck.groupPrefix || 'Grupa';
-      const hasGroups = getDeckGroups().length > 0;
-      el.thGroup.classList.toggle('hidden', !hasGroups);
-
-      filteredCards.forEach((card, idx) => {
-        const isKnown = state.knownIds.has(card.id);
-        const tr = document.createElement('tr');
-        const safeId = escapeHtml(card.id);
-        tr.innerHTML = `
-          <td class="mono" style="font-size:0.76rem; color:#94a3b8;">#${escapeHtml(card.freq ?? card.id)}</td>
-          <td>
-            <div style="font-weight:600; color:#fff;">${escapeHtml(card.front)}</div>
-            ${card.tip ? `<div style="font-size:0.76rem; color:#94a3b8; margin-top:2px;">${escapeHtml(card.tip)}</div>` : ''}
-          </td>
-          <td style="font-weight:600; color:#fef08a;">${escapeHtml(card.back)}</td>
-          ${hasGroups ? `<td class="col-group"><span class="badge badge-slate">${typeof card.group === 'number' ? `${escapeHtml(prefix)} ${card.group}` : '—'}</span></td>` : ''}
-          <td style="text-align:right; white-space:nowrap;">
-            <div style="display:inline-flex; gap:5px; align-items:center;">
-              <button type="button" data-action="speak" data-id="${safeId}" title="Posłuchaj" class="mini-btn" style="background:rgba(234,179,8,0.2); color:#fef08a;">🔊</button>
-              <button type="button" data-action="slow" data-id="${safeId}" title="Wolniej" class="mini-btn" style="background:rgba(51,65,85,0.8); color:#e2e8f0;">🐢</button>
-              <button type="button" data-action="toggle-known" data-id="${safeId}" class="mini-btn" style="${
-                isKnown
-                  ? 'background:rgba(16,185,129,0.2); border-color:rgba(52,211,153,0.4); color:#6ee7b7;'
-                  : 'background:rgba(15,23,42,0.7); border-color:rgba(148,163,184,0.25); color:#94a3b8;'
-              }">${isKnown ? '✓ Znam' : 'Ćwiczę'}</button>
-              <button type="button" data-action="open-card" data-idx="${idx}" title="Otwórz fiszkę" class="mini-btn" style="background:rgba(30,41,59,0.9); border-color:rgba(148,163,184,0.25); color:#cbd5e1;">↗</button>
-            </div>
-          </td>
-        `;
-        el.listTbody.appendChild(tr);
-      });
-    }
-
-    function renderAll(autoSpeak = false) {
-      renderDeckPills();
-      if (!state.deck) return;
-
-      el.brandIcon.textContent = state.deck.emoji || '🃏';
-      el.deckSubtitleHeader.textContent = state.deck.subtitle
-        ? `${state.deck.title} • ${state.deck.subtitle}`
-        : state.deck.title;
-
-      renderGroupFilters();
-      renderCategoryFilters();
-      const filtered = getFilteredCards();
-      renderProgress(filtered);
-
-      const isCards = state.view === 'flashcards';
-      el.viewFlashcards.classList.toggle('hidden', !isCards);
-      el.viewList.classList.toggle('hidden', isCards);
-      el.tabFlashcards.classList.toggle('active', isCards);
-      el.tabList.classList.toggle('active', !isCards);
-
-      if (isCards) renderFlashcard(filtered, autoSpeak);
-      else renderList(filtered);
-    }
-
-    // Event Listeners
-    el.tabFlashcards.addEventListener('click', () => { state.view = 'flashcards'; renderAll(); });
-    el.tabList.addEventListener('click', () => { state.view = 'list'; renderAll(); });
-
-    el.voiceSelect.addEventListener('change', (e) => {
-      state.selectedVoiceURI = e.target.value;
-      const langPrefix = activeLang().toLowerCase().split('-')[0];
-      state.voicesByLang[langPrefix] = state.selectedVoiceURI;
-      savePrefs();
-      speakText('Flipka', false);
-    });
-    el.rateSlider.addEventListener('input', (e) => {
-      state.rate = parseFloat(e.target.value);
-      el.rateValue.textContent = `${state.rate.toFixed(2)}x`;
-      savePrefs();
-    });
-    el.autoplayToggle.addEventListener('change', (e) => {
-      state.autoplay = e.target.checked;
-      savePrefs();
-      showToast(state.autoplay ? 'Automatyczne czytanie włączone' : 'Automatyczne czytanie wyłączone');
-    });
-
-    el.modeUpto.addEventListener('click', () => { state.groupMode = 'upto'; state.currentIndex = 0; state.isFlipped = false; renderAll(); });
-    el.modeExact.addEventListener('click', () => { state.groupMode = 'exact'; state.currentIndex = 0; state.isFlipped = false; renderAll(); });
-    el.searchInput.addEventListener('input', (e) => { state.search = e.target.value; state.currentIndex = 0; state.isFlipped = false; renderAll(); });
-    el.sortSelect.addEventListener('change', (e) => {
-      state.sort = e.target.value;
-      if (state.sort === 'random') shuffleIds();
-      state.currentIndex = 0;
-      state.isFlipped = false;
-      renderAll();
-    });
-    el.onlyUnlearnedToggle.addEventListener('change', (e) => { state.onlyUnlearned = e.target.checked; state.currentIndex = 0; state.isFlipped = false; renderAll(); });
-
-    el.clearFiltersBtn.addEventListener('click', () => {
-      state.selectedGroup = 0;
-      state.category = 'all';
-      state.search = '';
-      state.onlyUnlearned = false;
-      el.searchInput.value = '';
-      el.onlyUnlearnedToggle.checked = false;
-      state.currentIndex = 0;
-      state.isFlipped = false;
-      renderAll();
-    });
-
-    el.resetProgressBtn.addEventListener('click', () => el.resetModal.classList.remove('hidden'));
-    el.cancelResetBtn.addEventListener('click', () => el.resetModal.classList.add('hidden'));
-    el.resetModal.addEventListener('click', (e) => {
-      if (e.target === el.resetModal) el.resetModal.classList.add('hidden');
-    });
-    el.confirmResetBtn.addEventListener('click', () => {
-      state.knownIds.clear();
-      saveProgress();
-      el.resetModal.classList.add('hidden');
-      showToast('Postęp w tej talii został zresetowany');
-      renderAll();
-    });
-
-    function toggleFlip() {
-      state.isFlipped = !state.isFlipped;
-      el.flashcard.classList.toggle('is-flipped', state.isFlipped);
-    }
-
-    el.flashcard.addEventListener('click', (e) => { if (!e.target.closest('button')) toggleFlip(); });
-    el.flashcard.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggleFlip(); }
-    });
-    el.flipBtn.addEventListener('click', toggleFlip);
-
-    function speakCurrent(slow, btn) {
-      const filtered = getFilteredCards();
-      const card = filtered[state.currentIndex];
-      if (card) speakText(card.tts || card.front, slow, btn);
-    }
-    el.frontSpeakBtn.addEventListener('click', (e) => { e.stopPropagation(); speakCurrent(false, el.frontSpeakBtn); });
-    el.frontSlowBtn.addEventListener('click', (e) => { e.stopPropagation(); speakCurrent(true, el.frontSlowBtn); });
-    el.backSpeakBtn.addEventListener('click', (e) => { e.stopPropagation(); speakCurrent(false, el.backSpeakBtn); });
-    el.backSlowBtn.addEventListener('click', (e) => { e.stopPropagation(); speakCurrent(true, el.backSlowBtn); });
-
-    function goNext() {
-      const filtered = getFilteredCards();
-      if (filtered.length === 0) return;
-      state.currentIndex = (state.currentIndex + 1) % filtered.length;
-      state.isFlipped = false;
-      renderAll(true);
-    }
-    function goPrev() {
-      const filtered = getFilteredCards();
-      if (filtered.length === 0) return;
-      state.currentIndex = (state.currentIndex - 1 + filtered.length) % filtered.length;
-      state.isFlipped = false;
-      renderAll(true);
-    }
-
-    el.nextBtn.addEventListener('click', goNext);
-    el.prevBtn.addEventListener('click', goPrev);
-
-    el.markKnownBtn.addEventListener('click', () => {
-      const filtered = getFilteredCards();
-      const card = filtered[state.currentIndex];
-      if (!card) return;
-      state.knownIds.add(card.id);
-      saveProgress();
-      showToast(`Opanowano: ${card.front}`);
-      if (state.onlyUnlearned) { state.isFlipped = false; renderAll(true); }
-      else goNext();
-    });
-
-    el.markPracticeBtn.addEventListener('click', () => {
-      const filtered = getFilteredCards();
-      const card = filtered[state.currentIndex];
-      if (!card) return;
-      state.knownIds.delete(card.id);
-      saveProgress();
-      showToast(`Zostaje do powtórki: ${card.front}`);
-      goNext();
-    });
-
-    el.listTbody.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-action]');
-      if (!btn) return;
-      const action = btn.dataset.action;
-
-      if (action === 'open-card') {
-        state.currentIndex = parseInt(btn.dataset.idx, 10) || 0;
-        state.isFlipped = false;
-        state.view = 'flashcards';
-        renderAll(true);
-        return;
-      }
-
-      const rawId = btn.dataset.id;
-      const card = (state.deck.cards || []).find((c) => String(c.id) === rawId);
-      if (!card) return;
-
-      if (action === 'speak') speakText(card.tts || card.front, false, btn);
-      else if (action === 'slow') speakText(card.tts || card.front, true, btn);
-      else if (action === 'toggle-known') {
-        if (state.knownIds.has(card.id)) state.knownIds.delete(card.id);
-        else state.knownIds.add(card.id);
-        saveProgress();
-        renderAll();
-      }
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
-      if (!el.resetModal.classList.contains('hidden')) {
-        if (e.key === 'Escape') el.resetModal.classList.add('hidden');
-        return;
-      }
-      if (state.view !== 'flashcards') return;
-
-      if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
-      else if (e.key === ' ') { e.preventDefault(); toggleFlip(); }
-      else if (e.key.toLowerCase() === 's') { e.preventDefault(); speakCurrent(false, state.isFlipped ? el.backSpeakBtn : el.frontSpeakBtn); }
-      else if (e.key.toLowerCase() === 'w') { e.preventDefault(); speakCurrent(true, state.isFlipped ? el.backSlowBtn : el.frontSlowBtn); }
-    });
-
-    loadPrefs();
-    initApp(false);
-  </script>
+  <script src="./app.js"></script>
 </body>
 </html>

@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
   "lang": "pl",
   "icons": [
     {
@@ -25,16 +25,23 @@
   ],
   "shortcuts": [
     {
+      "name": "Katalog talii",
+      "short_name": "Dodaj talię",
+      "description": "Przeglądaj i instaluj dostępne talie",
+      "url": "./?view=catalog",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    },
+    {
       "name": "Szybka powtórka",
       "short_name": "Powtórka",
-      "description": "Pokaż tylko fiszki do powtórki",
+      "description": "Pokaż tylko fiszki do powtórki w ostatniej talii",
       "url": "./?mode=review",
       "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
     },
     {
       "name": "Losowa kolejność",
       "short_name": "Losowe",
-      "description": "Przetasuj fiszki w bieżącej talii",
+      "description": "Przetasuj fiszki w ostatniej talii",
       "url": "./?mode=random",
       "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
     }
