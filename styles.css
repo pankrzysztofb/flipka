@@ -1125,7 +1125,19 @@ input:focus-visible,
 .card-back-hint {
   font-size: 0.75rem;
   color: var(--muted);
-  margin: 0 0 14px;
+  margin: 0 0 12px;
+}
+
+.card-back-desc {
+  font-size: 0.9rem;
+  color: var(--text);
+  line-height: 1.45;
+  max-width: 540px;
+  margin: 0 auto 12px;
+  padding: 8px 12px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 12px;
 }
 
 .tip-box {
@@ -1134,7 +1146,7 @@ input:focus-visible,
   border-radius: 14px;
   padding: 12px 14px;
   max-width: 560px;
-  margin: 14px auto 0;
+  margin: 12px auto 0;
   text-align: left;
 }
 
@@ -1192,7 +1204,14 @@ input:focus-visible,
   border-radius: 13px;
   font-size: 0.86rem;
   font-weight: 700;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  transition: background 0.15s, border-color 0.15s, opacity 0.18s, filter 0.18s, transform 0.1s;
+}
+
+.srs-btn:disabled {
+  opacity: 0.34;
+  filter: saturate(0.35);
+  cursor: not-allowed;
+  transform: none;
 }
 
 .srs-btn:active:not(:disabled) {

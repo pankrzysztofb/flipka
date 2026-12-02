@@ -324,6 +324,7 @@
     onlyDue: true,
     currentIndex: 0,
     isFlipped: false,
+    revealedCardId: null,
     randomOrder: [],
 
     // TTS preferences
@@ -434,6 +435,7 @@
     backLabel: document.getElementById('back-label'),
     backPhonetic: document.getElementById('back-phonetic'),
     backHint: document.getElementById('back-hint'),
+    backDesc: document.getElementById('back-desc'),
     tipBox: document.getElementById('tip-box'),
     tipTitle: document.getElementById('tip-title'),
     backTip: document.getElementById('back-tip'),
@@ -1176,6 +1178,7 @@
     state.onlyDue = true;
     state.currentIndex = 0;
     state.isFlipped = false;
+    state.revealedCardId = null;
 
     el.searchInput.value = '';
     el.sortSelect.value = 'default';
@@ -1261,7 +1264,7 @@
       if (state.category !== 'all' && card.category !== state.category) return false;
 
       if (q) {
-        const hay = `${card.front || ''} ${card.back || ''} ${card.tip || ''}`.toLowerCase();
+        const hay = `${card.front || ''} ${card.back || ''} ${card.desc || ''} ${card.tip || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1526,6 +1529,13 @@
       el.backHint.classList.add('hidden');
     }
 
+    if (card.desc) {
+      el.backDesc.textContent = card.desc;
+      el.backDesc.classList.remove('hidden');
+    } else {
+      el.backDesc.classList.add('hidden');
+    }
+
     if (card.tip) {
       el.tipTitle.textContent = state.deck.tipLabel || 'Wskazówka';
       el.backTip.textContent = card.tip;
@@ -1541,11 +1551,24 @@
     el.frontTtsActions.classList.toggle('hidden', !ttsEnabled);
     el.backTtsActions.classList.toggle('hidden', !ttsEnabled);
 
+    if (!state.isFlipped && state.revealedCardId !== card.id) {
+      state.revealedCardId = null;
+    }
     el.flashcard.classList.toggle('is-flipped', state.isFlipped);
+    updateRatingButtonsState(card.id);
 
     if (autoSpeak && ttsEnabled && state.autoplay && state.studyView === 'flashcards') {
       speakText(getCardSpeakText(card), false);
     }
+  }
+
+  function updateRatingButtonsState(cardId = null) {
+    const canRate = state.isFlipped || (cardId !== null && state.revealedCardId === cardId);
+    const disabled = !canRate;
+    [el.rateAgainBtn, el.rateHardBtn, el.rateGoodBtn].forEach((btn) => {
+      btn.disabled = disabled;
+      btn.title = disabled ? 'Odwróć kartę, aby ocenić' : '';
+    });
   }
 
   function renderList(filteredCards) {
@@ -1581,7 +1604,8 @@
         <td class="mono tabular" style="font-size: 0.76rem; color: var(--muted);">#${escapeHtml(card.freq ?? (idx + 1))}</td>
         <td>
           <div style="font-weight: 600; color: var(--text);">${escapeHtml(card.front)}</div>
-          ${card.tip ? `<div style="font-size: 0.76rem; color: var(--muted); margin-top: 2px;">${escapeHtml(card.tip)}</div>` : ''}
+          ${card.desc ? `<div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">${escapeHtml(card.desc)}</div>` : ''}
+          ${card.tip ? `<div style="font-size: 0.74rem; color: var(--muted); margin-top: 2px;">${escapeHtml(card.tip)}</div>` : ''}
         </td>
         <td style="font-weight: 600; color: var(--accent-soft);">${escapeHtml(card.back)}</td>
         ${hasGroups ? `<td class="col-group"><span class="badge badge-slate">${card.group !== undefined && card.group !== null && card.group !== '' ? escapeHtml(formatGroupValue(card.group)) : '—'}</span></td>` : ''}
@@ -1631,6 +1655,7 @@
     const filtered = getFilteredCards();
     const card = filtered[state.currentIndex];
     if (!card) return;
+    if (!state.isFlipped && state.revealedCardId !== card.id) return;
 
     const key = String(card.id);
     const prevRec = state.srsMap[key] || null;
@@ -1644,6 +1669,7 @@
       state.sessionDeferred.set(card.id, ++state.sessionDeferCounter);
       showToast(`↻ Powtórz: ${card.front} (wróci w tej sesji)`);
       state.isFlipped = false;
+      state.revealedCardId = null;
       if (state.onlyDue) {
         renderStudy(true);
       } else {
@@ -1658,6 +1684,7 @@
     showToast(`${labelPrefix}: ${card.front} — powtórka za ${intervalLabel}`);
 
     state.isFlipped = false;
+    state.revealedCardId = null;
     if (state.onlyDue) {
       const remaining = getFilteredCards();
       if (state.currentIndex >= remaining.length) state.currentIndex = 0;
@@ -1818,6 +1845,12 @@
   function toggleFlip() {
     state.isFlipped = !state.isFlipped;
     el.flashcard.classList.toggle('is-flipped', state.isFlipped);
+    const filtered = getFilteredCards();
+    const card = filtered[state.currentIndex];
+    if (state.isFlipped && card) {
+      state.revealedCardId = card.id;
+    }
+    updateRatingButtonsState(card ? card.id : null);
   }
 
   let touchStartX = 0;
@@ -1877,6 +1910,7 @@
     if (filtered.length === 0) return;
     state.currentIndex = (state.currentIndex + 1) % filtered.length;
     state.isFlipped = false;
+    state.revealedCardId = null;
     renderStudy(true);
   }
 
@@ -1885,6 +1919,7 @@
     if (filtered.length === 0) return;
     state.currentIndex = (state.currentIndex - 1 + filtered.length) % filtered.length;
     state.isFlipped = false;
+    state.revealedCardId = null;
     renderStudy(true);
   }
 
@@ -1904,6 +1939,7 @@
     if (action === 'open-card') {
       state.currentIndex = parseInt(btn.dataset.idx, 10) || 0;
       state.isFlipped = false;
+      state.revealedCardId = null;
       state.studyView = 'flashcards';
       renderStudy(true);
       return;

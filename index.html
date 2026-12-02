@@ -269,6 +269,7 @@
                 <div class="card-center">
                   <div id="back-phonetic" class="card-back-text"></div>
                   <p id="back-hint" class="card-back-hint hidden"></p>
+                  <p id="back-desc" class="card-back-desc hidden"></p>
                   <div id="tip-box" class="tip-box hidden">
                     <p id="tip-title" class="tip-title">Wskazówka</p>
                     <p id="back-tip" class="tip-text"></p>
@@ -288,15 +289,15 @@
 
           <div class="nav-bar">
             <div class="srs-bar" role="group" aria-label="Oceń znajomość fiszki">
-              <button id="rate-again-btn" type="button" class="srs-btn btn-rose">
+              <button id="rate-again-btn" type="button" class="srs-btn btn-rose" disabled>
                 <span>↻ Powtórz</span>
                 <span id="rate-again-interval" class="srs-interval">Dziś</span>
               </button>
-              <button id="rate-hard-btn" type="button" class="srs-btn btn-amber">
+              <button id="rate-hard-btn" type="button" class="srs-btn btn-amber" disabled>
                 <span>⚡ Trudne</span>
                 <span id="rate-hard-interval" class="srs-interval">1 dzień</span>
               </button>
-              <button id="rate-good-btn" type="button" class="srs-btn btn-emerald">
+              <button id="rate-good-btn" type="button" class="srs-btn btn-emerald" disabled>
                 <span>✓ Znam</span>
                 <span id="rate-good-interval" class="srs-interval">3 dni</span>
               </button>
