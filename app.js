@@ -717,6 +717,34 @@
     return state.installedDecks.find((r) => r.id === deckId) || null;
   }
 
+  function syncActiveDeckData(updatedDeck) {
+    if (!updatedDeck || state.activeDeckId !== updatedDeck.id) return;
+    const prevFiltered = getFilteredCards();
+    const prevCard = prevFiltered[state.currentIndex];
+    const prevCardId = prevCard ? prevCard.id : null;
+
+    state.deck = updatedDeck;
+
+    // Keep existing random order intact and append any newly added cards shuffled
+    const existingOrderSet = new Set(state.randomOrder);
+    const validIds = new Set((updatedDeck.cards || []).map((c) => c.id));
+    state.randomOrder = state.randomOrder.filter((id) => validIds.has(id));
+    const newIds = (updatedDeck.cards || []).map((c) => c.id).filter((id) => !existingOrderSet.has(id));
+    for (let i = newIds.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [newIds[i], newIds[j]] = [newIds[j], newIds[i]];
+    }
+    state.randomOrder.push(...newIds);
+
+    if (prevCardId !== null) {
+      const nextFiltered = getFilteredCards();
+      const keptIdx = nextFiltered.findIndex((c) => c.id === prevCardId);
+      if (keptIdx >= 0) state.currentIndex = keptIdx;
+    }
+
+    if (state.screen === 'study') renderStudy();
+  }
+
   async function downloadAndInstallDeck(meta, { isUpdate = false } = {}) {
     if (!meta || !meta.id || !meta.file) return false;
     state.busyDeckIds.add(meta.id);
@@ -749,7 +777,7 @@
       await reloadInstalledDecks();
 
       if (state.activeDeckId === deck.id) {
-        state.deck = deck;
+        syncActiveDeckData(deck);
       }
 
       showToast(isUpdate ? `Zaktualizowano: ${deck.title}` : `Zainstalowano: ${deck.title}`);
@@ -764,6 +792,72 @@
       state.busyDeckIds.delete(meta.id);
       if (state.screen === 'catalog') renderCatalog();
       if (state.screen === 'home') renderHome();
+    }
+  }
+
+  let autoSyncRunning = false;
+  let lastAutoSyncAt = 0;
+  const AUTO_SYNC_COOLDOWN_MS = 5 * 60 * 1000;
+
+  async function autoUpdateInstalledDecks({ force = false } = {}) {
+    if (autoSyncRunning) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (!state.installedDecks || state.installedDecks.length === 0) return;
+
+    const now = Date.now();
+    if (!force && now - lastAutoSyncAt < AUTO_SYNC_COOLDOWN_MS) return;
+
+    autoSyncRunning = true;
+    lastAutoSyncAt = now;
+
+    try {
+      const snapshot = state.installedDecks.slice();
+      const updatedDecks = [];
+
+      for (const rec of snapshot) {
+        if (!rec || !rec.id || !rec.file || state.busyDeckIds.has(rec.id)) continue;
+        try {
+          const sep = rec.file.includes('?') ? '&' : '?';
+          const res = await fetch(`${rec.file}${sep}t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) continue;
+          const deck = await res.json();
+          if (!deck || typeof deck !== 'object' || !Array.isArray(deck.cards)) continue;
+          if (!deck.id) deck.id = rec.id;
+          if (!deck.title) deck.title = (rec.deck && rec.deck.title) || rec.id;
+
+          if (JSON.stringify(deck) === JSON.stringify(rec.deck)) continue;
+
+          // Make sure deck wasn't uninstalled while fetching
+          const latest = await DeckStore.get(rec.id);
+          if (!latest) continue;
+
+          await DeckStore.put({
+            id: deck.id,
+            file: rec.file,
+            installedAt: latest.installedAt || Date.now(),
+            updatedAt: Date.now(),
+            deck
+          });
+          updatedDecks.push(deck);
+        } catch (_) {
+          // Silent fallback: keep offline copy
+        }
+      }
+
+      if (updatedDecks.length > 0) {
+        await reloadInstalledDecks();
+        updatedDecks.forEach((deck) => {
+          if (state.activeDeckId === deck.id) syncActiveDeckData(deck);
+        });
+        if (state.screen === 'home') renderHome();
+        if (state.screen === 'catalog') renderCatalog();
+
+        showToast(updatedDecks.length === 1
+          ? `Zaktualizowano w tle: ${updatedDecks[0].title}`
+          : `Zaktualizowano w tle: ${pluralPl(updatedDecks.length, 'talię', 'talie', 'talii')}`);
+      }
+    } finally {
+      autoSyncRunning = false;
     }
   }
 
@@ -1875,6 +1969,7 @@
 
     if (viewParam === 'catalog') {
       openCatalog();
+      autoUpdateInstalledDecks({ force: true });
       return;
     }
 
@@ -1892,11 +1987,23 @@
         shuffleIds();
       }
       renderStudy();
+      autoUpdateInstalledDecks({ force: true });
       return;
     }
 
     applyHashRoute();
+    autoUpdateInstalledDecks({ force: true });
   }
+
+  window.addEventListener('online', () => {
+    autoUpdateInstalledDecks({ force: true });
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      autoUpdateInstalledDecks({ force: false });
+    }
+  });
 
   init();
 })();
