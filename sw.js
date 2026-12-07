@@ -1,4 +1,4 @@
-const APP_CACHE = 'flipka-shell-v5';
+const APP_CACHE = 'flipka-shell-v6';
 
 const SHELL_ASSETS = [
   './',

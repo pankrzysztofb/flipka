@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Flipka" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link id="app-favicon" rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -31,6 +31,7 @@
 
         <div class="topbar-actions">
           <button id="install-pwa-btn" type="button" class="btn btn-sm btn-emerald hidden">📲 Zainstaluj aplikację</button>
+          <button id="open-settings-btn" type="button" class="btn btn-sm btn-secondary btn-icon" aria-label="Ustawienia nauki i powiadomień" title="Ustawienia">⚙️</button>
           <button id="open-catalog-btn" type="button" class="btn-plus" aria-label="Dodaj talię z katalogu" title="Przeglądaj talie do zainstalowania">
             <span class="plus-glyph" aria-hidden="true">+</span>
             <span class="plus-label">Dodaj talię</span>
@@ -118,6 +119,7 @@
             <button id="toggle-voice-btn" type="button" class="btn btn-sm btn-secondary" aria-expanded="false" aria-controls="voice-panel">
               🔊 Głos
             </button>
+            <button id="study-settings-btn" type="button" class="btn btn-sm btn-secondary btn-icon" aria-label="Ustawienia limitu i powiadomień" title="Ustawienia">⚙️</button>
           </div>
           <div class="tabs" role="tablist" aria-label="Tryb widoku talii">
             <button id="tab-flashcards" type="button" role="tab" aria-selected="true" class="tab-btn active">Fiszki</button>
@@ -131,6 +133,8 @@
         <div class="progress-strip-row">
           <span class="tabular">
             Do powtórki dziś: <strong id="due-today-count" style="color: var(--accent-soft);">0</strong>
+            <span id="daily-new-sep" class="hidden" style="margin: 0 5px; opacity: 0.45;">•</span>
+            <span id="daily-new-pill" class="hidden">Nowe dziś: <strong id="daily-new-count" style="color: var(--sky-soft);">0/10</strong></span>
             <span style="margin: 0 5px; opacity: 0.45;">•</span>
             Utrwalone: <strong id="known-count" style="color: var(--emerald-soft);">0</strong> / <span id="total-filtered-count">0</span>
           </span>
@@ -218,7 +222,10 @@
           <div id="empty-state-icon" class="empty-icon" aria-hidden="true">🎉</div>
           <h2 id="empty-state-title">Wszystko powtórzone na dziś!</h2>
           <p id="empty-state-desc">Wszystkie fiszki w tym widoku są już zaplanowane na kolejne dni.</p>
-          <button id="clear-filters-btn" type="button" class="btn btn-primary">Przeglądaj wszystkie fiszki</button>
+          <div class="empty-actions">
+            <button id="bonus-new-btn" type="button" class="btn btn-primary hidden">+5 nowych na dziś</button>
+            <button id="clear-filters-btn" type="button" class="btn btn-secondary">Przeglądaj wszystkie fiszki</button>
+          </div>
         </div>
 
         <div id="card-stage" class="hidden">
@@ -362,6 +369,62 @@
         <div class="modal-actions">
           <button id="cancel-uninstall-btn" type="button" class="btn btn-secondary">Anuluj</button>
           <button id="confirm-uninstall-btn" type="button" class="btn btn-danger-solid">Usuń talię</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="modal-card settings-modal-card">
+        <div class="settings-modal-header">
+          <h3 id="settings-modal-title">⚙️ Ustawienia nauki</h3>
+          <button id="close-settings-x-btn" type="button" class="card-icon-btn" aria-label="Zamknij ustawienia">✕</button>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">Dzienny limit nowych fiszek</div>
+          <p class="settings-hint">Określa, ile maksymalnie <strong>nowych</strong> fiszek dziennie (na talię) pojawi się do nauki. Zaplanowane powtórki wyświetlają się zawsze.</p>
+          <div id="daily-limit-presets" class="chip-group" role="group" aria-label="Wybierz dzienny limit nowych fiszek">
+            <button type="button" class="chip" data-limit="5">5 / dzień</button>
+            <button type="button" class="chip" data-limit="10">10 / dzień</button>
+            <button type="button" class="chip" data-limit="15">15 / dzień</button>
+            <button type="button" class="chip" data-limit="20">20 / dzień</button>
+            <button type="button" class="chip" data-limit="30">30 / dzień</button>
+            <button type="button" class="chip" data-limit="0">Bez limitu</button>
+          </div>
+          <div class="limit-custom-row">
+            <label for="daily-limit-input" class="settings-label">Własny limit:</label>
+            <input id="daily-limit-input" type="number" min="0" max="999" step="1" class="input limit-input tabular" placeholder="np. 10" />
+            <span class="settings-unit">(0 = bez limitu)</span>
+          </div>
+        </div>
+
+        <div class="settings-section settings-divider">
+          <div class="settings-section-title">Kropka powiadomień</div>
+          <label class="settings-toggle-row">
+            <span>
+              <strong>Pokazuj kropkę, gdy jest coś do nauki</strong>
+              <small>Wyświetla czerwoną kropkę na karcie przeglądarki (favicon) oraz na ikonie aplikacji PWA.</small>
+            </span>
+            <input id="notify-dot-toggle" type="checkbox" checked />
+          </label>
+
+          <div id="badge-mode-row" class="settings-subrow">
+            <span class="settings-label">Styl na ikonie aplikacji:</span>
+            <div class="mode-switch">
+              <button id="badge-mode-dot" type="button" class="mode-btn active">Kropka</button>
+              <button id="badge-mode-count" type="button" class="mode-btn">Licznik</button>
+            </div>
+          </div>
+
+          <div id="badge-permission-row" class="settings-permission-box hidden">
+            <span id="badge-permission-status" class="settings-hint" style="margin: 0;"></span>
+            <button id="request-badge-perm-btn" type="button" class="btn btn-sm btn-amber hidden">Włącz uprawnienia ikony</button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="close-settings-btn" type="button" class="btn btn-primary">Gotowe</button>
         </div>
       </div>
     </div>

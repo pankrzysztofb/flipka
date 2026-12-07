@@ -6,6 +6,7 @@ Uniwersalna, lekka aplikacja do nauki z fiszek (prostsza alternatywa dla Anki) d
 1. **Lista talii (ekran główny)** — wyświetla zainstalowane lokalnie talie wraz z licznikiem **„Do powtórki dziś”** i paskiem utrwalonych fiszek. Działa w pełni offline (dane talii zapisywane są w `IndexedDB`, a harmonogram powtórek w `localStorage`).
 2. **Katalog talii (`+`)** — pobiera listę dostępnych talii z `decks/index.json` (wymaga internetu) i pozwala zainstalować, zaktualizować lub usunąć wybrane talie.
 3. **Ekran nauki z prostym SRS** — 3 oceny (**Powtórz** / **Trudne** / **Znam**) z automatycznymi odstępami (**dziś → 1 dzień → 3 dni → 7 dni → 14 dni → 30 dni**), ponownym pojawianiem się trudnych kart w bieżącej sesji, syntezatorem mowy oraz zwijanymi filtrami dopasowującymi się do danej talii.
+4. **Ustawienia (⚙️)** — dzienny limit nowych fiszek (domyślnie **10 dziennie**, możliwość ustawienia własnej liczby lub trybu bez limitu + przycisk **+5 nowych na dziś**) oraz **kropka powiadomień** na karcie przeglądarki (favicon) i na ikonie aplikacji PWA (App Badging API), dopóki pozostają fiszki do nauki.
 
 ## Publikacja na GitHub Pages
 1. Wrzuć zawartość tego folderu do repozytorium na GitHubie (np. `flipka`).
