@@ -36,18 +36,26 @@ jobs:
           gradle-home-cache-cleanup: true
 
       - name: Decode release keystore (optional)
-        if: ${{ secrets.FLIPKA_KEYSTORE_BASE64 != '' }}
         shell: bash
+        env:
+          FLIPKA_KEYSTORE_BASE64: ${{ secrets.FLIPKA_KEYSTORE_BASE64 }}
         run: |
-          echo "${{ secrets.FLIPKA_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/flipka-release.keystore"
-          echo "FLIPKA_KEYSTORE_PATH=$RUNNER_TEMP/flipka-release.keystore" >> "$GITHUB_ENV"
+          if [ -n "$FLIPKA_KEYSTORE_BASE64" ]; then
+            echo "$FLIPKA_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/flipka-release.keystore"
+            echo "FLIPKA_KEYSTORE_PATH=$RUNNER_TEMP/flipka-release.keystore" >> "$GITHUB_ENV"
+            echo "Release keystore configured."
+          else
+            echo "No release keystore secret configured; falling back to debug signing."
+          fi
 
       - name: Compute version metadata
         shell: bash
+        env:
+          INPUT_VERSION_NAME: ${{ github.event.inputs.version_name }}
         run: |
           VERSION_CODE="${GITHUB_RUN_NUMBER}"
-          if [ -n "${{ github.event.inputs.version_name }}" ]; then
-            VERSION_NAME="${{ github.event.inputs.version_name }}"
+          if [ -n "$INPUT_VERSION_NAME" ]; then
+            VERSION_NAME="$INPUT_VERSION_NAME"
           else
             VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
           fi
@@ -79,24 +87,29 @@ jobs:
           retention-days: 30
 
       - name: Publish to GitHub Release (android-latest)
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="android-latest"
           TITLE="Flipka Android (${FLIPKA_VERSION_NAME})"
-          NOTES="Automatyczna kompilacja APK z commita \`${GITHUB_SHA::7}\` (wersja \`${FLIPKA_VERSION_NAME}\`, build #${FLIPKA_VERSION_CODE}).
+          SHORT_SHA="${GITHUB_SHA::7}"
+
+          cat <<EOF > "$RUNNER_TEMP/release-notes.md"
+          Automatyczna kompilacja APK z commita \`${SHORT_SHA}\` (wersja \`${FLIPKA_VERSION_NAME}\`, build #${FLIPKA_VERSION_CODE}).
 
           ### Instalacja na Androidzie
           1. Pobierz plik \`flipka-android.apk\` poniżej i otwórz go na telefonie.
           2. Przy pierwszym uruchomieniu przyznaj zgodę na powiadomienia.
-          3. Kliknij **+**, aby pobrać talie z GitHub Pages."
+          3. Kliknij **+**, aby pobrać talie z GitHub Pages.
+          EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/flipka-android.apk --clobber
-            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --target "$GITHUB_SHA"
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$RUNNER_TEMP/release-notes.md" --target "$GITHUB_SHA"
           else
             gh release create "$TAG" dist/flipka-android.apk \
               --title "$TITLE" \
-              --notes "$NOTES" \
+              --notes-file "$RUNNER_TEMP/release-notes.md" \
               --target "$GITHUB_SHA"
           fi
