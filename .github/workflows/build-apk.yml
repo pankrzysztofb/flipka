@@ -1,0 +1,102 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Nazwa wersji (opcjonalna, np. 1.1.0)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Decode release keystore (optional)
+        if: ${{ secrets.FLIPKA_KEYSTORE_BASE64 != '' }}
+        shell: bash
+        run: |
+          echo "${{ secrets.FLIPKA_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/flipka-release.keystore"
+          echo "FLIPKA_KEYSTORE_PATH=$RUNNER_TEMP/flipka-release.keystore" >> "$GITHUB_ENV"
+
+      - name: Compute version metadata
+        shell: bash
+        run: |
+          VERSION_CODE="${GITHUB_RUN_NUMBER}"
+          if [ -n "${{ github.event.inputs.version_name }}" ]; then
+            VERSION_NAME="${{ github.event.inputs.version_name }}"
+          else
+            VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "FLIPKA_VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
+          echo "FLIPKA_VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
+
+      - name: Run unit tests and build release APK
+        working-directory: android
+        env:
+          FLIPKA_KEYSTORE_PASSWORD: ${{ secrets.FLIPKA_KEYSTORE_PASSWORD }}
+          FLIPKA_KEY_ALIAS: ${{ secrets.FLIPKA_KEY_ALIAS }}
+          FLIPKA_KEY_PASSWORD: ${{ secrets.FLIPKA_KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew testDebugUnitTest assembleRelease --no-daemon
+
+      - name: Prepare APK artifact
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/flipka-android.apk
+          ls -lh dist/flipka-android.apk
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flipka-android-apk
+          path: dist/flipka-android.apk
+          retention-days: 30
+
+      - name: Publish to GitHub Release (android-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-latest"
+          TITLE="Flipka Android (${FLIPKA_VERSION_NAME})"
+          NOTES="Automatyczna kompilacja APK z commita \`${GITHUB_SHA::7}\` (wersja \`${FLIPKA_VERSION_NAME}\`, build #${FLIPKA_VERSION_CODE}).
+
+          ### Instalacja na Androidzie
+          1. Pobierz plik \`flipka-android.apk\` poniżej i otwórz go na telefonie.
+          2. Przy pierwszym uruchomieniu przyznaj zgodę na powiadomienia.
+          3. Kliknij **+**, aby pobrać talie z GitHub Pages."
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/flipka-android.apk --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --target "$GITHUB_SHA"
+          else
+            gh release create "$TAG" dist/flipka-android.apk \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --target "$GITHUB_SHA"
+          fi
