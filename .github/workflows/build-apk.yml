@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK & AAB
 
 on:
   push:
@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 jobs:
-  build-apk:
+  build-android:
     runs-on: ubuntu-latest
 
     steps:
@@ -43,8 +43,10 @@ jobs:
           if [ -n "$FLIPKA_KEYSTORE_BASE64" ]; then
             echo "$FLIPKA_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/flipka-release.keystore"
             echo "FLIPKA_KEYSTORE_PATH=$RUNNER_TEMP/flipka-release.keystore" >> "$GITHUB_ENV"
+            echo "FLIPKA_SIGNED_RELEASE=true" >> "$GITHUB_ENV"
             echo "Release keystore configured."
           else
+            echo "FLIPKA_SIGNED_RELEASE=false" >> "$GITHUB_ENV"
             echo "No release keystore secret configured; falling back to debug signing."
           fi
 
@@ -62,7 +64,7 @@ jobs:
           echo "FLIPKA_VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
           echo "FLIPKA_VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
 
-      - name: Run unit tests and build release APK
+      - name: Run unit tests and build release APK + AAB
         working-directory: android
         env:
           FLIPKA_KEYSTORE_PASSWORD: ${{ secrets.FLIPKA_KEYSTORE_PASSWORD }}
@@ -70,20 +72,23 @@ jobs:
           FLIPKA_KEY_PASSWORD: ${{ secrets.FLIPKA_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
-          ./gradlew testDebugUnitTest assembleRelease --no-daemon
+          ./gradlew testDebugUnitTest assembleRelease bundleRelease --no-daemon
 
-      - name: Prepare APK artifact
+      - name: Prepare APK and AAB artifacts
         shell: bash
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk dist/flipka-android.apk
-          ls -lh dist/flipka-android.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab dist/flipka-android.aab
+          ls -lh dist/
 
-      - name: Upload APK build artifact
+      - name: Upload APK and AAB build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: flipka-android-apk
-          path: dist/flipka-android.apk
+          name: flipka-android-builds
+          path: |
+            dist/flipka-android.apk
+            dist/flipka-android.aab
           retention-days: 30
 
       - name: Publish to GitHub Release (android-latest)
@@ -95,20 +100,27 @@ jobs:
           TITLE="Flipka Android (${FLIPKA_VERSION_NAME})"
           SHORT_SHA="${GITHUB_SHA::7}"
 
-          cat <<EOF > "$RUNNER_TEMP/release-notes.md"
-          Automatyczna kompilacja APK z commita \`${SHORT_SHA}\` (wersja \`${FLIPKA_VERSION_NAME}\`, build #${FLIPKA_VERSION_CODE}).
+          if [ "$FLIPKA_SIGNED_RELEASE" = "true" ]; then
+            SIGN_NOTE="Podpisano kluczem release (gotowe do wgrania do Google Play Console jako \`flipka-android.aab\`)."
+          else
+            SIGN_NOTE="⚠️ Brak skonfigurowanych sekretów \`FLIPKA_KEYSTORE_*\` — build podpisany kluczem debug (Google Play wymaga klucza release)."
+          fi
 
-          ### Instalacja na Androidzie
-          1. Pobierz plik \`flipka-android.apk\` poniżej i otwórz go na telefonie.
-          2. Przy pierwszym uruchomieniu przyznaj zgodę na powiadomienia.
-          3. Kliknij **+**, aby pobrać talie z GitHub Pages.
+          cat <<EOF > "$RUNNER_TEMP/release-notes.md"
+          Automatyczna kompilacja Android z commita \`${SHORT_SHA}\` (wersja \`${FLIPKA_VERSION_NAME}\`, versionCode \`${FLIPKA_VERSION_CODE}\`, targetSdk 36).
+
+          ${SIGN_NOTE}
+
+          ### Pliki
+          - \`flipka-android.aab\` — paczka **Android App Bundle** do wgrania w Google Play Console (Testy wewnętrzne / Produkcja)
+          - \`flipka-android.apk\` — bezpośredni plik APK do ręcznej instalacji
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/flipka-android.apk --clobber
+            gh release upload "$TAG" dist/flipka-android.apk dist/flipka-android.aab --clobber
             gh release edit "$TAG" --title "$TITLE" --notes-file "$RUNNER_TEMP/release-notes.md" --target "$GITHUB_SHA"
           else
-            gh release create "$TAG" dist/flipka-android.apk \
+            gh release create "$TAG" dist/flipka-android.apk dist/flipka-android.aab \
               --title "$TITLE" \
               --notes-file "$RUNNER_TEMP/release-notes.md" \
               --target "$GITHUB_SHA"

@@ -32,12 +32,12 @@ val hasReleaseSigning = !releaseStoreFilePath.isNullOrBlank() &&
 
 android {
     namespace = "pl.pankrzysztofb.flipka"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "pl.pankrzysztofb.flipka"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (System.getenv("FLIPKA_VERSION_CODE")?.toIntOrNull()) ?: 1
         versionName = System.getenv("FLIPKA_VERSION_NAME") ?: "1.0.0"
 
