@@ -13,24 +13,20 @@ Natywna aplikacja Android znajduje się w folderze `android/`.
 4. **Natywny syntezator mowy Android TTS** — czytanie normalne i wolne (`🐢 Wolniej`), wybór głosu dla języka talii, suwak tempa i tryb automatycznego czytania.
 5. **Kopia zapasowa JSON** — w **Ustawieniach** możesz wyeksportować i przywrócić postęp SRS do pliku JSON.
 
-### Instalacja i automatyczne budowanie APK (GitHub Actions)
-Workflow [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) uruchamia się automatycznie przy zmianach w `android/` (lub ręcznie z zakładki **Actions → Build Android APK → Run workflow**), uruchamia testy SRS, buduje `flipka-android.apk` i publikuje go w **GitHub Releases (`android-latest`)**:
+### Automatyczna wysyłka do Google Play Internal Testing
+Workflow [`.github/workflows/play-internal.yml`](.github/workflows/play-internal.yml) (taki sam schemat jak w `aligner-tracker`) buduje podpisany `.aab` + `mapping.txt` i automatycznie wysyła wersję na kanał **`internal`** w Google Play Console po wrzuceniu taga `play-*` (np. `git tag play-1.0.1 && git push --tags`) lub ręcznie z zakładki **Actions → Google Play Internal Release (AAB)**.
 
+Wymagane sekrety repozytorium (**Settings → Secrets and variables → Actions**):
+- `FLIPKA_KEYSTORE_BASE64`, `FLIPKA_KEYSTORE_PASSWORD`, `FLIPKA_KEY_ALIAS`, `FLIPKA_KEY_PASSWORD` (już skonfigurowane)
+- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` — ten sam klucz konta usługi Google Play Developer API, który działa już w `aligner-tracker`
+
+### Instalacja i automatyczne budowanie APK/AAB (GitHub Actions)
+Workflow [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) uruchamia się automatycznie przy zmianach w `android/` (lub ręcznie z zakładki **Actions → Build Android APK & AAB → Run workflow**), uruchamia testy SRS, buduje `flipka-android.aab` i `flipka-android.apk` oraz publikuje je w **GitHub Releases (`android-latest`)**:
+
+- Bezpośredni link do najnowszego AAB:
+  `https://github.com/pankrzysztofb/flipka/releases/download/android-latest/flipka-android.aab`
 - Bezpośredni link do najnowszego APK:
   `https://github.com/pankrzysztofb/flipka/releases/download/android-latest/flipka-android.apk`
-
-> **Wskazówka (bezproblemowe aktualizacje APK bez utraty danych):**
-> Android wymaga, aby kolejna wersja APK była podpisana tym samym kluczem. Aby kolejne buildy z GitHub Actions nadpisywały aplikację bez odinstalowywania, wygeneruj raz klucz i dodaj 4 sekrety w **Settings → Secrets and variables → Actions**:
-> - `FLIPKA_KEYSTORE_BASE64` — zakodowany w base64 plik `.keystore`
-> - `FLIPKA_KEYSTORE_PASSWORD`
-> - `FLIPKA_KEY_ALIAS`
-> - `FLIPKA_KEY_PASSWORD`
->
-> Przykładowe wygenerowanie klucza:
-> ```bash
-> keytool -genkey -v -keystore flipka.keystore -alias flipka -keyalg RSA -keysize 2048 -validity 10000
-> base64 -w 0 flipka.keystore
-> ```
 
 ### Budowanie lokalne (CLI)
 ```bash

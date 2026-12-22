@@ -1,0 +1,161 @@
+name: Google Play Internal Release (AAB)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name (e.g. 1.0.1). Leave empty for 1.0.<run_number>.'
+        required: false
+        default: ''
+      version_code:
+        description: 'Integer versionCode (must increase each Play upload). Leave empty for auto.'
+        required: false
+        default: ''
+      build_only:
+        description: 'Build signed AAB artifact only without uploading to Google Play'
+        type: boolean
+        default: false
+      play_release_status:
+        description: 'auto tries completed first and falls back to draft for new draft apps'
+        type: choice
+        options:
+          - auto
+          - completed
+          - draft
+        default: auto
+  push:
+    tags:
+      - 'play-*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-aab-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Ensure gradlew is executable
+        run: chmod +x android/gradlew
+
+      - name: Validate release secrets
+        id: secrets_check
+        env:
+          KEYSTORE_B64: ${{ secrets.FLIPKA_KEYSTORE_BASE64 || secrets.SIGNING_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.FLIPKA_KEYSTORE_PASSWORD || secrets.SIGNING_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.FLIPKA_KEY_ALIAS || secrets.SIGNING_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.FLIPKA_KEY_PASSWORD || secrets.SIGNING_KEY_PASSWORD }}
+          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::Missing required GitHub Secrets for Play Store signing: FLIPKA_KEYSTORE_BASE64, FLIPKA_KEYSTORE_PASSWORD, FLIPKA_KEY_ALIAS, FLIPKA_KEY_PASSWORD (or SIGNING_KEYSTORE_*)"
+            exit 1
+          fi
+          if [ -n "$PLAY_JSON" ]; then
+            echo "has_play_json=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_play_json=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Decode upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.FLIPKA_KEYSTORE_BASE64 || secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_B64" | tr -d '\n\r ' | base64 --decode > "${RUNNER_TEMP}/flipka-upload.keystore"
+
+      - name: Resolve versionCode and versionName
+        id: version
+        run: |
+          VC="${{ inputs.version_code }}"
+          if [ -z "$VC" ]; then
+            VC="$((GITHUB_RUN_NUMBER + 10))"
+          fi
+          VN="${{ inputs.version_name }}"
+          if [ -z "$VN" ]; then
+            if [[ "${GITHUB_REF}" == refs/tags/play-* ]]; then
+              VN="${GITHUB_REF_NAME#play-}"
+            else
+              VN="1.0.${GITHUB_RUN_NUMBER}"
+            fi
+          fi
+          echo "code=${VC}" >> "$GITHUB_OUTPUT"
+          echo "name=${VN}" >> "$GITHUB_OUTPUT"
+          echo "Building signed release AAB versionName=${VN} versionCode=${VC}"
+
+      - name: Run unit tests
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Build signed release Android App Bundle
+        working-directory: android
+        env:
+          FLIPKA_KEYSTORE_PATH: ${{ runner.temp }}/flipka-upload.keystore
+          FLIPKA_KEYSTORE_PASSWORD: ${{ secrets.FLIPKA_KEYSTORE_PASSWORD || secrets.SIGNING_KEYSTORE_PASSWORD }}
+          FLIPKA_KEY_ALIAS: ${{ secrets.FLIPKA_KEY_ALIAS || secrets.SIGNING_KEY_ALIAS }}
+          FLIPKA_KEY_PASSWORD: ${{ secrets.FLIPKA_KEY_PASSWORD || secrets.SIGNING_KEY_PASSWORD }}
+          FLIPKA_VERSION_CODE: ${{ steps.version.outputs.code }}
+          FLIPKA_VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: ./gradlew :app:bundleRelease --no-daemon
+
+      - name: Upload signed AAB and R8 mapping artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: flipka-release-aab-vc${{ steps.version.outputs.code }}
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/mapping/release/mapping.txt
+
+      - name: Upload AAB to Google Play Internal Testing (completed)
+        id: play_completed
+        if: ${{ !inputs.build_only && steps.secrets_check.outputs.has_play_json == 'true' && inputs.play_release_status != 'draft' }}
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: pl.pankrzysztofb.flipka
+          releaseName: ${{ steps.version.outputs.name }} (${{ steps.version.outputs.code }})
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          mappingFile: android/app/build/outputs/mapping/release/mapping.txt
+          track: internal
+          status: completed
+
+      - name: Fail if completed status was strictly required
+        if: ${{ !inputs.build_only && steps.secrets_check.outputs.has_play_json == 'true' && inputs.play_release_status == 'completed' && steps.play_completed.outcome == 'failure' }}
+        run: |
+          echo "::error::Google Play upload with status=completed failed. If this app is still in Draft state in Play Console, re-run with play_release_status=auto or draft."
+          exit 1
+
+      - name: Upload AAB to Google Play Internal Testing (draft fallback)
+        if: ${{ !inputs.build_only && steps.secrets_check.outputs.has_play_json == 'true' && (inputs.play_release_status == 'draft' || (inputs.play_release_status != 'completed' && steps.play_completed.outcome == 'failure')) }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: pl.pankrzysztofb.flipka
+          releaseName: ${{ steps.version.outputs.name }} (${{ steps.version.outputs.code }})
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          mappingFile: android/app/build/outputs/mapping/release/mapping.txt
+          track: internal
+          status: draft
+
+      - name: Notice when Play upload was skipped
+        if: ${{ inputs.build_only || steps.secrets_check.outputs.has_play_json != 'true' }}
+        run: |
+          echo "Play Console upload skipped (build_only=${{ inputs.build_only || false }}). Signed AAB is available in this workflow run's Artifacts."
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/flipka-upload.keystore"
