@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 
 object ReminderScheduler {
 
-    const val ACTION_DAILY_REMINDER = "pl.pankrzysztofb.flipka.ACTION_DAILY_REMINDER"
+    const val ACTION_DAILY_REMINDER = "io.github.pankrzysztofb.flipka.ACTION_DAILY_REMINDER"
     private const val ALARM_REQUEST_CODE = 3001
     private const val PERIODIC_WORK_NAME = "flipka_due_safety_check"
 

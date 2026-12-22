@@ -37,7 +37,7 @@
             android:name=".notifications.ReminderReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="pl.pankrzysztofb.flipka.ACTION_DAILY_REMINDER" />
+                <action android:name="io.github.pankrzysztofb.flipka.ACTION_DAILY_REMINDER" />
             </intent-filter>
         </receiver>
 

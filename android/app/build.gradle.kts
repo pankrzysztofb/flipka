@@ -35,7 +35,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "pl.pankrzysztofb.flipka"
+        applicationId = "io.github.pankrzysztofb.flipka"
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("FLIPKA_VERSION_CODE")?.toIntOrNull()) ?: 1
